@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build, test, and generate coverage
+        run: ./gradlew build --no-daemon
+
+      - name: Upload JaCoCo coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: jacoco-coverage
+          path: |
+            server/build/reports/jacoco/test/html
+            server/build/reports/jacoco/test/jacocoTestReport.xml
+          if-no-files-found: ignore
+
+  contract:
+    name: OpenAPI compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install oasdiff 1.46.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/oasdiff_1.46.0_linux_amd64.tar.gz"
+          curl -fsSL \
+            "https://github.com/oasdiff/oasdiff/releases/download/v1.46.0/oasdiff_1.46.0_linux_amd64.tar.gz" \
+            -o "$archive"
+          echo "f426537c8798109d096d2b72e63b02bfcc1de03f3b732c215032b872f76b39c9  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          chmod +x "$RUNNER_TEMP/oasdiff"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Resolve base specification
+        id: base
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base_sha="${{ github.event.pull_request.base.sha }}"
+          else
+            base_sha="$(git rev-parse --verify HEAD^ 2>/dev/null || true)"
+          fi
+          if [ -n "$base_sha" ] && git cat-file -e "$base_sha:docs/openapi.yaml" 2>/dev/null; then
+            git show "$base_sha:docs/openapi.yaml" > "$RUNNER_TEMP/openapi-base.yaml"
+            echo "path=$RUNNER_TEMP/openapi-base.yaml" >> "$GITHUB_OUTPUT"
+            echo "Comparing against $base_sha"
+          else
+            echo "No base specification exists yet; skipping the compatibility comparison."
+          fi
+
+      - name: Fail on breaking contract changes
+        if: steps.base.outputs.path != ''
+        run: oasdiff breaking "${{ steps.base.outputs.path }}" docs/openapi.yaml --fail-on ERR
