@@ -1,0 +1,6 @@
+{
+  "name": "citewise-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Phase 2 web placeholder manifest so Dependabot can start npm updates; Stage 8 adds the application."
+}

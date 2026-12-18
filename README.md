@@ -628,10 +628,10 @@ The normal build fails if the committed matrix is stale.
   configured with required reviewer `matheusvieirao`; see
   [ADR 0007](docs/adr/0007-promotion-by-image-digest.md).
 - **Dependabot.** [.github/dependabot.yml](.github/dependabot.yml) covers Gradle
-  (`/`), GitHub Actions (`/.github/workflows`), Docker (`/`), and the planned
-  Phase 2 npm (`/web`) and pip (`/tools/corpus`) manifests. Those last two
-  directories do not exist yet; Dependabot starts updating them when Phase 2
-  adds their manifests.
+  (`/`), GitHub Actions (`/.github/workflows`), Docker (`/`), npm
+  (`/web/package.json`), and pip (`/tools/corpus/requirements.txt`). The last
+  two are placeholder manifests with no application code or dependencies yet;
+  Stages 8 and 9 fill them.
 
 To run a one-off promotion after reviewing the CI image digest:
 
@@ -662,6 +662,8 @@ docs/rule-matrix.md committed, generated profile/rule matrix
 docs/rules.md       deterministic rule and input-format reference
 docs/adr/           architecture decision records
 keycloak/           local realm export: two fictional users, user CLI client, machine client
+web/package.json    Phase 2 web placeholder manifest (Dependabot npm target, no app code yet)
+tools/corpus/requirements.txt  Phase 2 corpus placeholder manifest (Dependabot pip target, no deps yet)
 server/src/main/resources/db/migration/  Flyway migrations and reference-data seed
 server/src/main/kotlin/.../{admin,batch,catalog,config,error,http,notifications,openapi,review,rules,security,web}/  application code
 gradle/             version catalog and wrapper
@@ -805,7 +807,7 @@ drive the worker, reconciler, and dispatcher deterministically.
   promoted tag. The promote workflow proves digest propagation only. Compose
   builds the local image and does not automatically pull promoted tags. There
   is no image signing, SBOM/vulnerability gate, or provenance attestation.
-  Dependabot npm/pip entries wait for the Phase 2 directories to exist.
+  The npm and pip manifests are empty placeholders until Stages 8–9.
 - The amount-in-words parser intentionally accepts a documented English subset.
   Unrecognized prose is ignored rather than reported as a mismatch.
 - No production traffic, benchmarks, users, or quality metrics are claimed.

@@ -18,9 +18,8 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
 
-  # Phase 2 directories. Dependabot starts opening npm updates at /web as soon
-  # as web/package.json exists, and pip updates at /tools/corpus when its
-  # requirements manifest exists.
+  # Phase 2 placeholder manifests exist so these ecosystems run cleanly now.
+  # They hold no dependencies until Stages 8 and 9 add the applications.
   - package-ecosystem: npm
     directory: /web
     schedule:
