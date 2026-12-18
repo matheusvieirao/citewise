@@ -19,6 +19,11 @@ enum class FindingSeverity {
     INFO,
 }
 
+enum class AnalysisChannel {
+    WEB,
+    BATCH,
+}
+
 enum class ReviewStatus {
     RECEIVED,
     PROCESSING,
