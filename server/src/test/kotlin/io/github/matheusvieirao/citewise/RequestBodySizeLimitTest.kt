@@ -42,7 +42,7 @@ class RequestBodySizeLimitTest {
             post("/api/v1/documents")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"documentType":"RESIDENT_NOTICE","text":"short"}"""),
-        ).andExpect(status().isNotImplemented())
-            .andExpect(jsonPath("$.code").value("NOT_IMPLEMENTED"))
+        ).andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("COMPLETED"))
     }
 }

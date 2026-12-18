@@ -18,6 +18,9 @@ class ContractBoundaryTest {
                 "org.hibernate..",
                 "jakarta.persistence..",
                 "io.github.matheusvieirao.citewise.web..",
+                "io.github.matheusvieirao.citewise.catalog..",
+                "io.github.matheusvieirao.citewise.review..",
+                "io.github.matheusvieirao.citewise.rules..",
             )
             .check(contractClasses)
     }

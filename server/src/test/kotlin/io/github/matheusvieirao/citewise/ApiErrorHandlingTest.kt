@@ -26,13 +26,13 @@ class ApiErrorHandlingTest {
     private lateinit var mockMvc: MockMvc
 
     @Test
-    fun `valid Stage 1 request reaches the placeholder operation`() {
+    fun `valid request reaches the review operation`() {
         mockMvc.perform(
             post("/api/v1/documents")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(validRequest()),
-        ).andExpectProblem(ProblemKind.NOT_IMPLEMENTED)
-            .andExpect(jsonPath("$.detail").value(containsString("Stage 2")))
+        ).andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("COMPLETED"))
     }
 
     @Test

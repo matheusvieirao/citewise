@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPat
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.charset.StandardCharsets
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -38,7 +39,6 @@ class OpenApiContractTest {
             .andExpect(jsonPath("$.paths['/api/v1/documents'].post.responses['400']").exists())
             .andExpect(jsonPath("$.paths['/api/v1/documents'].post.responses['413']").exists())
             .andExpect(jsonPath("$.paths['/api/v1/documents'].post.responses['415']").exists())
-            .andExpect(jsonPath("$.paths['/api/v1/documents'].post.responses['501']").exists())
             .andExpect(jsonPath("$.components.schemas.DocumentSubmissionRequest").exists())
             .andExpect(jsonPath("$.components.schemas.DocumentReviewResponse").exists())
             .andExpect(jsonPath("$.components.schemas.FindingResponse").exists())
@@ -53,9 +53,10 @@ class OpenApiContractTest {
 
     @Test
     fun `committed OpenAPI document matches the generated document`() {
-        val generated = mockMvc.perform(get("/v3/api-docs.yaml"))
+        val generatedResponse = mockMvc.perform(get("/v3/api-docs.yaml"))
             .andExpect(status().isOk)
-            .andReturn().response.contentAsString
+            .andReturn().response
+        val generated = String(generatedResponse.contentAsByteArray, StandardCharsets.UTF_8)
         val root = Path.of(System.getProperty("citewise.project.root"))
         val spec = root.resolve("docs").resolve("openapi.yaml")
         val normalized = generated.replace("\r\n", "\n").trimEnd()
