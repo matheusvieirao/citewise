@@ -163,16 +163,42 @@ The API is an OAuth2 Resource Server validating RS256 JWTs from the local
 Keycloak realm (issuer and JWK set from required environment configuration).
 Realm roles become `ROLE_` authorities; OAuth2 scopes become `SCOPE_`
 authorities, and neither family is inferred from the other. The
-`/api/v1/batch/**` prefix is reserved for scope `documents:submit`; its actual
-endpoints arrive in Stage 5. Every path outside health, OpenAPI documentation,
-and the explicit policies above is denied. Unauthenticated callers get RFC 9457
-`401 UNAUTHENTICATED` with a Bearer challenge; wrong-role/scope callers get
-`403 ACCESS_DENIED`.
+`/api/v1/batch/**` endpoints require scope `documents:submit`. Every path
+outside health, OpenAPI documentation, and the explicit policies above is
+denied. Unauthenticated callers get RFC 9457 `401 UNAUTHENTICATED` with a
+Bearer challenge; wrong-role/scope callers get `403 ACCESS_DENIED`.
 
 Console logs are ECS JSON lines. A validated or generated `X-Correlation-ID`
 is echoed on the response and carried in the `correlationId` field of the
 request log event. A regression test submits a tax id and a person name and
 checks that neither appears in captured logs nor in any database column.
+
+## Asynchronous BATCH processing
+
+`POST /api/v1/batch/documents` requires the `documents:submit` scope and an
+`Idempotency-Key` header. In one transaction it writes the accepted document,
+its pending `document_jobs` row, and a client-scoped idempotency claim, then
+returns `202 Accepted`. Repeating the same client, key, and request fingerprint
+returns the original document's current state without creating new work; reusing
+the key for another request returns `409 RESOURCE_CONFLICT`.
+`GET /api/v1/batch/documents/{id}` is visible only to the client that submitted
+it.
+
+The worker selects due jobs with `SELECT ... FOR UPDATE SKIP LOCKED` and runs the
+same parser, rule engine, BATCH analysis profile, and catalog snapshot as the
+WEB path. A failure records the attempt, applies bounded exponential backoff
+(2s, 4s, 8s, ... by default), and retries. After the job's `max_attempts`
+(default 5) it moves to `dead_letters` with error class and bounded message,
+while the document becomes `FAILED`. `ADMIN` can list dead letters, reprocess
+one or many, or discard one with a required reason. Reprocessing resets the job's
+attempts and source availability check; discard wipes the source and is
+terminal.
+
+A scheduled reconciler scans BATCH documents older than the configured window
+that are still `RECEIVED`/`PROCESSING`. If a document has no job it creates one;
+existing pending jobs are left untouched. Its run counters and re-enqueued
+document actions are recorded in `reconciliation_runs` and
+`reconciliation_actions`, so a second pass is a no-op.
 
 ## Excerpts and privacy
 
@@ -182,16 +208,17 @@ values), masks values of person-name fields (`Tenant`, `Recipient`, `Resident`,
 `Submitted By`, `Prepared By`) when they occur inside a span, and truncates to
 120 characters. Rules never receive the raw text to put into messages except
 through the parsed spans they inspect. The application persists the source SHA-256,
-request metadata, review status, timestamps, and masked findings, but never the
-full source text. Re-analysing a document requires submitting its text again.
+request metadata, review status, timestamps, and masked findings. WEB never
+stores the source text. BATCH stores it only as AES-256-GCM ciphertext bound to
+the document id, with a configured TTL, and clears that column after successful
+analysis, discard, or expiry. Re-analysing a document requires submitting its
+text again.
 
-## Current boundaries (Stage 4)
+## Current boundaries (Stage 5)
 
-The review endpoints are synchronous `WEB` only. PostgreSQL persistence backs
-review metadata, findings, suggested clauses, profiles, and the NHR catalog;
-the API requires bearer authentication and enforces the ADMIN/ANALYST roles and
-the machine scope described above. There is still no batch worker, idempotency,
-notification, application container, or real deployment. The short-lived
-encrypted source column needed by durable asynchronous processing arrives in
-Stage 5. Those capabilities belong to the following stages in the
-[README](../README.md#roadmap).
+Both the synchronous `WEB` review and asynchronous `BATCH` processing exist.
+PostgreSQL persists review metadata, findings, jobs, idempotency claims, dead
+letters, reconciliation records, profiles, and the NHR catalog; bearer
+authentication enforces the ADMIN/ANALYST roles and machine scope. There is no
+notification, application container, or real deployment yet. Those capabilities
+belong to the following stages in the [README](../README.md#roadmap).

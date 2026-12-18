@@ -75,11 +75,12 @@ error. An endpoint added under an existing prefix is still probed by both
 tests. `SecurityAccessIntegrationTest` covers the matching positive grants,
 including `ADMIN` on both web and admin routes.
 
-The production realm does not have a BATCH endpoint yet — Stage 5 adds it.
-`BatchProbeController` is a test-only controller mapped under
-`/api/v1/batch/probe`; it proves the reserved prefix and scope conversion now.
-The real `citewise-batch` token from the imported realm has the scope but no
-realm roles, and Keycloak refuses to grant `documents:submit` to user clients.
+At the time of the Stage 4 decision a test-only `BatchProbeController` proved
+the reserved prefix. Stage 5 removed it and added the real
+`/api/v1/batch/documents` API under the same scope-only rule; the endpoint
+matrix now probes those production handlers. The real `citewise-batch` token
+from the imported realm has the scope but no realm roles, and Keycloak refuses
+to grant `documents:submit` to user clients.
 
 No IdP is required in CI. The tests use Spring Security's mock JWT support for
 the request-level matrix; a unit test exercises the claim converter directly.
