@@ -13,8 +13,6 @@ import io.github.matheusvieirao.citewise.error.ResourceNotFoundException
 import io.github.matheusvieirao.citewise.rules.AnalysisEngine
 import io.github.matheusvieirao.citewise.rules.AnalysisProfileProvider
 import io.github.matheusvieirao.citewise.rules.parser.DocumentParser
-import org.springframework.data.domain.PageRequest
-import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -29,6 +27,7 @@ class DocumentReviewService(
     private val clock: Clock,
     private val documentReviews: DocumentReviewRepository,
     private val documentFindings: DocumentFindingRepository,
+    private val documentPageQuery: DocumentPageQuery,
 ) {
     @Transactional
     fun review(request: DocumentSubmissionRequest): DocumentReviewResponse {
@@ -77,30 +76,35 @@ class DocumentReviewService(
     }
 
     /**
-     * Stage 3 starts with the straightforward Spring Data page plus a findings
-     * lookup per document. The N+1 test exposes the extra queries; the next
-     * commit changes this to a bounded-query page flow.
+     * Uses a fixed number of statements for any page size:
+     * 1) count, 2) page IDs in final order, 3) documents by ID, 4) all findings
+     * for those IDs. Findings are grouped in memory by document, not queried
+     * per document.
      */
     @Transactional(readOnly = true)
     fun list(page: Int, size: Int): PageResponse<DocumentReviewResponse> {
         require(page >= 0) { "page must be greater than or equal to zero" }
         require(size in 1..MAX_PAGE_SIZE) { "size must be between 1 and $MAX_PAGE_SIZE" }
-        val pageable = PageRequest.of(
-            page,
-            size,
-            Sort.by(Sort.Order.desc("submittedAt"), Sort.Order.desc("id")),
-        )
-        val result = documentReviews.findAll(pageable)
-        val items = result.content.map { review ->
-            val findings = documentFindings.findAllByDocumentIdOrderByPositionAsc(review.id)
-            toResponse(review, findings)
+        val total = documentReviews.count()
+        val pageIds = documentPageQuery.findPageIds(size, page.toLong() * size)
+        val reviewsById = documentReviews.findAllById(pageIds).associateBy { it.id }
+        val findingsByDocument = documentFindings.findAllByDocumentIdIn(pageIds).groupBy { it.documentId }
+        val items = pageIds.mapNotNull { id ->
+            reviewsById[id]?.let { review ->
+                toResponse(review, findingsByDocument[review.id].orEmpty())
+            }
+        }
+        val totalPages = if (total == 0L) {
+            0
+        } else {
+            ((total + size - 1) / size).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         }
         return PageResponse(
             items = items,
-            page = result.number,
-            size = result.size,
-            totalElements = result.totalElements,
-            totalPages = result.totalPages,
+            page = page,
+            size = size,
+            totalElements = total,
+            totalPages = totalPages,
         )
     }
 
