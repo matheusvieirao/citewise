@@ -29,14 +29,6 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
 
     private val log = LoggerFactory.getLogger(ApiExceptionHandler::class.java)
 
-    @ExceptionHandler(DocumentAnalysisNotAvailableException::class)
-    fun handleNotImplemented(request: HttpServletRequest): ResponseEntity<Any> =
-        problemResponse(
-            kind = ProblemKind.NOT_IMPLEMENTED,
-            instance = request.requestURI,
-            detail = "Document analysis is not available yet. The rules and parser arrive in Stage 2.",
-        )
-
     @ExceptionHandler(RequestBodyTooLargeException::class)
     fun handleRequestBodyTooLarge(request: HttpServletRequest): ResponseEntity<Any> =
         problemResponse(
@@ -135,7 +127,6 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
             ProblemKind.NOT_ACCEPTABLE -> "The requested response media type is not available."
             ProblemKind.REQUEST_TOO_LARGE -> "The request body exceeds the configured size limit."
             ProblemKind.UNSUPPORTED_MEDIA_TYPE -> "The request media type is not supported. Use application/json."
-            ProblemKind.NOT_IMPLEMENTED -> "This operation is not available yet."
             ProblemKind.INTERNAL_ERROR -> "An unexpected error occurred."
         }
 

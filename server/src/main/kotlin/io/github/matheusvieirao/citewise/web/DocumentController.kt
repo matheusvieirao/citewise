@@ -2,8 +2,8 @@ package io.github.matheusvieirao.citewise.web
 
 import io.github.matheusvieirao.citewise.contract.DocumentReviewResponse
 import io.github.matheusvieirao.citewise.contract.DocumentSubmissionRequest
-import io.github.matheusvieirao.citewise.error.DocumentAnalysisNotAvailableException
 import io.github.matheusvieirao.citewise.openapi.OpenApiExamples
+import io.github.matheusvieirao.citewise.review.DocumentReviewService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.media.ExampleObject
@@ -12,7 +12,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -21,18 +23,20 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/api/v1/documents")
 @Tag(name = "Documents", description = "Submit documents for deterministic review.")
-class DocumentController {
+class DocumentController(
+    private val reviews: DocumentReviewService,
+) {
 
     @PostMapping(consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     @Operation(
         summary = "Submit a document for review",
-        description = "Validates the request envelope for the synchronous WEB channel. " +
-            "The Stage 1 skeleton does not analyse documents yet; it returns 501 until the rules and parser are added.",
+        description = "Validates the request envelope and runs the deterministic rules for the synchronous WEB channel. " +
+            "The response contains the findings and severity counts. Nothing is persisted in Stage 2.",
     )
     @ApiResponses(
         ApiResponse(
             responseCode = "201",
-            description = "Review completed. This response body is the planned contract; analysis arrives in Stage 2.",
+            description = "Review completed.",
             content = [
                 Content(
                     mediaType = MediaType.APPLICATION_JSON_VALUE,
@@ -52,11 +56,15 @@ class DocumentController {
                                     {
                                       "code": "CITATION_INCOMPLETE",
                                       "severity": "WARNING",
-                                      "start": 239,
-                                      "end": 253,
-                                      "excerpt": "... paragraph 3, item II",
-                                      "message": "The citation is missing its article.",
-                                      "suggestions": ["NHR Art. 12, paragraph 3, item II"]
+                                      "start": 277,
+                                      "end": 288,
+                                      "excerpt": "§3, item II",
+                                      "message": "The citation §3, item II is missing its article.",
+                                      "suggestions": [
+                                        "NHR Art. 12, §3, item II",
+                                        "NHR Art. 20, §3, item II",
+                                        "NHR Art. 25, §3, item II"
+                                      ]
                                     }
                                   ],
                                   "severityCounts": {"error": 0, "warning": 1, "info": 0}
@@ -102,11 +110,6 @@ class DocumentController {
             description = "The request Content-Type is not application/json.",
             content = [Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE)],
         ),
-        ApiResponse(
-            responseCode = "501",
-            description = "Document analysis is not available yet in the Stage 1 skeleton.",
-            content = [Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE)],
-        ),
     )
     fun submit(
         @Valid
@@ -125,9 +128,9 @@ class DocumentController {
                             value = """
                                 {
                                   "documentType": "RESIDENT_NOTICE",
-                                  "text": "HEADER\nProperty: Northwind Residences - Maple Court\nResident: [RESIDENT NAME]\nNotice date: 2026-03-14\nReporting period: 2026-03-01 to 2026-03-31\n\nBODY\nThis notice concerns the fictional apartment at Maple Court. The resident should contact the management office about the fictional inspection.\n\nSIGNATURES\nNorthwind Residences - Maple Court\n2026-03-14",
+                                  "text": "HEADER\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31\nDocument Date: 2026-03-14\nRecipient: Jordan Example\nUnit: C-301\nNotice Type: Inspection Notice\n\nBODY\nThis fictional notice explains an inspection and refers to NHR Art. 30, §1. See §3, item II.\n\nSIGNATURES\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31",
                                   "metadata": {
-                                    "propertyName": "Northwind Residences - Maple Court",
+                                    "propertyName": "Northwind Residences - Pine Terrace",
                                     "reportingPeriod": {
                                       "start": "2026-03-01",
                                       "end": "2026-03-31"
@@ -141,7 +144,6 @@ class DocumentController {
             ],
         )
         request: DocumentSubmissionRequest,
-    ): DocumentReviewResponse {
-        throw DocumentAnalysisNotAvailableException()
-    }
+    ): ResponseEntity<DocumentReviewResponse> =
+        ResponseEntity.status(HttpStatus.CREATED).body(reviews.review(request))
 }

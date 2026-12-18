@@ -57,12 +57,6 @@ enum class ProblemKind(
         title = "Unsupported media type",
         status = HttpStatus.UNSUPPORTED_MEDIA_TYPE,
     ),
-    NOT_IMPLEMENTED(
-        code = "NOT_IMPLEMENTED",
-        type = URI.create("urn:citewise:problem:not-implemented"),
-        title = "Not implemented",
-        status = HttpStatus.NOT_IMPLEMENTED,
-    ),
     INTERNAL_ERROR(
         code = "INTERNAL_ERROR",
         type = URI.create("urn:citewise:problem:internal-error"),

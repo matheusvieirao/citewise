@@ -1,0 +1,94 @@
+{
+  "profiles": [
+    {
+      "name": "web-lease-amendment-default",
+      "documentType": "LEASE_AMENDMENT",
+      "channel": "WEB",
+      "enabledRules": [
+        {"code": "AMOUNT_WORDS_MISMATCH"},
+        {"code": "INVALID_TAX_ID"},
+        {"code": "MISSING_REQUIRED_FIELD"},
+        {"code": "INVALID_DATE"},
+        {"code": "CITATION_NOT_FOUND"},
+        {"code": "CITATION_REPEALED"},
+        {"code": "CITATION_INCOMPLETE"},
+        {"code": "HEADER_INCONSISTENCY"}
+      ]
+    },
+    {
+      "name": "web-expense-report-default",
+      "documentType": "EXPENSE_REPORT",
+      "channel": "WEB",
+      "enabledRules": [
+        {"code": "AMOUNT_WORDS_MISMATCH"},
+        {"code": "INVALID_TAX_ID"},
+        {"code": "MISSING_REQUIRED_FIELD"},
+        {"code": "INVALID_DATE"},
+        {"code": "CITATION_NOT_FOUND"},
+        {"code": "CITATION_REPEALED"},
+        {"code": "CITATION_INCOMPLETE"},
+        {"code": "HEADER_INCONSISTENCY"}
+      ]
+    },
+    {
+      "name": "web-resident-notice-default",
+      "documentType": "RESIDENT_NOTICE",
+      "channel": "WEB",
+      "enabledRules": [
+        {"code": "AMOUNT_WORDS_MISMATCH"},
+        {"code": "INVALID_TAX_ID"},
+        {"code": "MISSING_REQUIRED_FIELD"},
+        {"code": "INVALID_DATE"},
+        {"code": "CITATION_NOT_FOUND"},
+        {"code": "CITATION_REPEALED"},
+        {"code": "CITATION_INCOMPLETE"},
+        {"code": "HEADER_INCONSISTENCY"}
+      ]
+    },
+    {
+      "name": "batch-lease-amendment-default",
+      "documentType": "LEASE_AMENDMENT",
+      "channel": "BATCH",
+      "enabledRules": [
+        {"code": "AMOUNT_WORDS_MISMATCH"},
+        {"code": "INVALID_TAX_ID"},
+        {"code": "MISSING_REQUIRED_FIELD"},
+        {"code": "INVALID_DATE"},
+        {"code": "CITATION_NOT_FOUND"},
+        {"code": "CITATION_REPEALED"},
+        {"code": "CITATION_INCOMPLETE"},
+        {"code": "HEADER_INCONSISTENCY"}
+      ]
+    },
+    {
+      "name": "batch-expense-report-default",
+      "documentType": "EXPENSE_REPORT",
+      "channel": "BATCH",
+      "enabledRules": [
+        {"code": "AMOUNT_WORDS_MISMATCH"},
+        {"code": "INVALID_TAX_ID"},
+        {"code": "MISSING_REQUIRED_FIELD"},
+        {"code": "INVALID_DATE"},
+        {"code": "CITATION_NOT_FOUND"},
+        {"code": "CITATION_REPEALED"},
+        {"code": "CITATION_INCOMPLETE"},
+        {"code": "HEADER_INCONSISTENCY"}
+      ]
+    },
+    {
+      "name": "batch-resident-notice-default",
+      "documentType": "RESIDENT_NOTICE",
+      "channel": "BATCH",
+      "enabledRules": [
+        {"code": "AMOUNT_WORDS_MISMATCH"},
+        {"code": "INVALID_TAX_ID"},
+        {"code": "MISSING_REQUIRED_FIELD"},
+        {"code": "INVALID_DATE"},
+        {"code": "CITATION_NOT_FOUND"},
+        {"code": "CITATION_REPEALED"},
+        {"code": "CITATION_INCOMPLETE"},
+        {"code": "HEADER_INCONSISTENCY"}
+      ]
+    }
+  ]
+}
