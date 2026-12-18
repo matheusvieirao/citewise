@@ -9,12 +9,12 @@ them against a fictional internal rulebook, the Northwind House Rules (NHR),
 and returns traceable findings with severity, character offsets, masked excerpts,
 and suggestions.
 
-> **Project status: Stage 5 of 9 complete — asynchronous BATCH processing.**
-> This is a public portfolio project built in reviewable stages. The synchronous
-> `WEB` path remains, and the `documents:submit` machine client now has a durable
-> BATCH API: idempotent submission, a PostgreSQL job queue with `SKIP LOCKED`,
-> exponential retries, dead letters, scheduled reconciliation, and short-lived
-> AES-GCM encrypted source text. See [Roadmap](#roadmap).
+> **Project status: Stage 6 of 9 complete — notifications.** This is a public
+> portfolio project built in reviewable stages. Both review channels now feed a
+> rule-subscription digest outbox: recipient groups subscribe to rule codes with
+> independent `trigger` and `visible` flags, and one digest per document per
+> triggered group is delivered through Mailpit's fake SMTP server. See
+> [Roadmap](#roadmap).
 
 All names, documents, identifiers, and examples are fictional. Nothing here is
 connected to a real employer, client, law, or personal data.
@@ -35,7 +35,7 @@ connected to a real employer, client, law, or personal data.
   fields, impossible or out-of-period dates, missing/repealed/incomplete NHR
   citations, and HEADER inconsistency. Details and accepted input formats are
   in [docs/rules.md](docs/rules.md).
-- **PostgreSQL 16 + Flyway + JPA/Hibernate.** Three SQL migrations create the
+- **PostgreSQL 16 + Flyway + JPA/Hibernate.** Four SQL migrations create the
   schema and seed the fictional NHR catalog plus six analysis profiles (one per
   document type and channel). Profiles are data: they choose which rules run
   and may override severities. `startup` validates the schema; it never
@@ -64,6 +64,10 @@ connected to a real employer, client, law, or personal data.
     `POST /api/v1/admin/dead-letters/reprocess` and
     `POST /api/v1/admin/dead-letters/{id}/discard` inspect and resolve failed
     BATCH jobs.
+  - `GET/POST /api/v1/admin/recipient-groups`, `PUT /api/v1/admin/recipient-groups/{id}`,
+    `GET/POST /api/v1/admin/subscriptions`, `PUT /api/v1/admin/subscriptions/{id}`
+    and `DELETE /api/v1/admin/subscriptions/{id}` manage who is notified and
+    which rule codes they subscribe to.
   `ANALYST` gets `403` on these paths; an unauthenticated caller gets `401`.
 - **Idempotent BATCH intake.** `POST /api/v1/batch/documents` with the
   `documents:submit` scope and an `Idempotency-Key` writes the review, a pending
@@ -89,6 +93,23 @@ connected to a real employer, client, law, or personal data.
   TTL, is wiped on successful analysis, and is purged when expired. Re-analysis
   requires resubmission after expiry. See [ADR 0004](docs/adr/0004-durable-jobs-without-a-broker.md)
   and [ADR 0005](docs/adr/0005-short-lived-encrypted-source.md).
+- **Rule subscriptions and notification outbox.** A subscription links a
+  recipient group (name + e-mail address) to one rule code with two independent
+  flags. `trigger=true` makes a finding of that code cause an e-mail;
+  `visible=true` controls whether that code's findings are shown if an e-mail is
+  sent. A trigger can therefore send a digest without revealing its own
+  finding, and a visible rule can be shown by another rule's trigger. Profiles
+  still decide which rules run; disabling a rule in a profile stops it before
+  notifications are considered.
+- **One digest per document per group.** When a WEB review completes, or the
+  BATCH worker succeeds, the same transaction inserts at most one
+  `notification_outbox` row per recipient group and document (unique
+  constraint). Its body snapshots only that group's visible findings with their
+  masked excerpts; hidden findings never appear. The dispatcher claims pending
+  rows with `SELECT ... FOR UPDATE SKIP LOCKED`, retries SMTP failures with
+  exponential backoff (5 attempts by default), records error class/message, and
+  marks the final state `SENT` or `FAILED`. It sends via Spring Mail to Mailpit
+  locally. Admin edits affect future reviews, not already queued digests.
 - Findings carry character offsets into the original text, severity, messages,
   suggestions, and a whitespace-normalized excerpt capped at 120 characters.
   Tax IDs and known person-name field values are masked from excerpts.
@@ -114,24 +135,27 @@ connected to a real employer, client, law, or personal data.
   if it is stale.
 - Unit, MVC, architecture, OpenAPI, Flyway, persistence, admin, security,
   deny-by-default, logging, privacy, batch crypto, idempotency, worker
-  concurrency, dead-letter, and reconciliation tests, including PostgreSQL via
-  Testcontainers; the security tests use Spring Security's mock JWT support and
-  need no running IdP. JaCoCo reports; GitHub Actions for build/test/coverage
-  and an `oasdiff` compatibility check against the base branch.
+  concurrency, dead-letter, reconciliation, subscription administration,
+  trigger/visible matrix, digest outbox, and SMTP retry tests, including
+  PostgreSQL via Testcontainers; the security tests use Spring Security's mock
+  JWT support and need no running IdP. JaCoCo reports; GitHub Actions for
+  build/test/coverage and an `oasdiff` compatibility check against the base
+  branch.
 
 ## Try it locally
 
-Requirements: **JDK 25 and Docker** (for PostgreSQL and Keycloak). The Gradle
-wrapper downloads Gradle itself. Start the local dependencies from the
+Requirements: **JDK 25 and Docker** (for PostgreSQL, Keycloak, and Mailpit). The
+Gradle wrapper downloads Gradle itself. Start the local dependencies from the
 repository root:
 
 ```bash
 docker compose up -d
 ```
 
-Wait until `docker compose ps` shows `postgres` and `keycloak` as healthy.
-Keycloak imports [the fictional local realm](keycloak/citewise-realm.json) on
-startup. Then, in bash, export the local settings from
+Wait until `docker compose ps` shows `postgres`, `keycloak`, and `mailpit` as
+healthy; Mailpit's web UI is <http://localhost:8025>. Keycloak imports
+[the fictional local realm](keycloak/citewise-realm.json) on startup. Then, in
+bash, export the local settings from
 [.env.example](.env.example) and start the application:
 
 ```bash
@@ -141,6 +165,8 @@ export SPRING_DATASOURCE_PASSWORD=citewise_local_only
 export CITEWISE_SECURITY_ISSUER_URI=http://localhost:8081/realms/citewise
 export CITEWISE_SECURITY_JWK_SET_URI=http://localhost:8081/realms/citewise/protocol/openid-connect/certs
 export CITEWISE_SOURCE_ENCRYPTION_KEY=Y2l0ZXdpc2UtbG9jYWwtZGVtby1rZXktMzJieXRlcyE=
+export SPRING_MAIL_HOST=localhost
+export SPRING_MAIL_PORT=1025
 ./gradlew :server:bootRun
 ```
 
@@ -154,6 +180,8 @@ $env:SPRING_DATASOURCE_PASSWORD = "citewise_local_only"
 $env:CITEWISE_SECURITY_ISSUER_URI = "http://localhost:8081/realms/citewise"
 $env:CITEWISE_SECURITY_JWK_SET_URI = "http://localhost:8081/realms/citewise/protocol/openid-connect/certs"
 $env:CITEWISE_SOURCE_ENCRYPTION_KEY = "Y2l0ZXdpc2UtbG9jYWwtZGVtby1rZXktMzJieXRlcyE="
+$env:SPRING_MAIL_HOST = "localhost"
+$env:SPRING_MAIL_PORT = "1025"
 .\gradlew.bat :server:bootRun
 ```
 
@@ -169,6 +197,12 @@ credentials from the same file.
 32-byte key for AES-256-GCM. The value shown above and in `.env.example` is a
 local-only fictional key; supply a real secret manager value outside local
 development and never commit `.env`.
+
+Mailpit is a fake local SMTP server: the defaults above point at its SMTP port
+`1025`; the captured messages appear at <http://localhost:8025>. Nothing is
+delivered to real recipients. The sender defaults to
+`no-reply@citewise.example.invalid` (fictional); set
+`CITEWISE_NOTIFICATIONS_FROM_ADDRESS` to change it.
 
 While the server is running, health and the OpenAPI documentation are public:
 
@@ -284,6 +318,38 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" \
 # with {"ids":[...]}, or POST .../dead-letters/{id}/discard with {"reason":"..."}
 ```
 
+### Subscribe a group and inspect the digest
+
+An `ADMIN` first creates a recipient group, then links rule codes to it. The
+response `id` of the group goes into `recipientGroupId`; the example below uses
+`1`, so replace it with the id returned by the first call:
+
+```bash
+curl -sS -X POST http://localhost:8080/api/v1/admin/recipient-groups \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name":"Northwind Compliance","emailAddress":"compliance@northwind.example"}'
+curl -sS -X POST http://localhost:8080/api/v1/admin/subscriptions \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"recipientGroupId":1,"ruleCode":"CITATION_INCOMPLETE","trigger":true,"visible":true}'
+```
+
+The flags are independent: `trigger=true` makes a finding of that code cause an
+e-mail; `visible=true` decides whether its findings are included in an e-mail
+that another subscription triggered. For example, subscribing
+`MISSING_REQUIRED_FIELD` with `trigger=true, visible=false` sends a digest
+without showing that finding, while `CITATION_INCOMPLETE` with
+`trigger=false, visible=true` is shown only when some other rule actually
+triggers. Both flags false have no effect.
+
+Now submit the familiar resident notice through either `POST /api/v1/documents`
+or the BATCH endpoint. The completion transaction inserts one `PENDING` outbox
+row for the group; the scheduler sends due rows every two seconds. Open
+<http://localhost:8025> to see the message: one digest for this document and
+group, with the visible finding's code, message, masked excerpt, and suggestions.
+Changing subscriptions later affects future reviews only; an already queued
+digest keeps its snapshot. The outbox also retries failed SMTP sends and records
+its attempt count and last error in PostgreSQL.
+
 Calling an endpoint without a token returns `401` Problem Details with
 `WWW-Authenticate: Bearer`. An analyst calling an admin route gets `403`; the
 machine token using `documents:submit` can use the BATCH API and gets `403` on
@@ -390,6 +456,17 @@ They cover AES-GCM round trips and tampering, same-key concurrency, worker
 contention with `SKIP LOCKED`, exponential retry timing, dead-letter
 reprocess/discard, source expiry, and idempotent reconciliation.
 
+The notification and subscription checks can be run alone:
+
+```bash
+./gradlew :server:test --tests 'io.github.matheusvieirao.citewise.notifications.*'
+```
+
+They cover the admin subscription lifecycle, all `trigger`/`visible`
+combinations, one digest per document per group, profile independence, BATCH
+success/failure enqueue behavior, and outbox retry/success. Tests use a
+capturing mail gateway; they do not require Mailpit or a real SMTP server.
+
 The build uses the versions pinned in
 [gradle/libs.versions.toml](gradle/libs.versions.toml):
 
@@ -398,8 +475,8 @@ The build uses the versions pinned in
 - springdoc-openapi 3.3.0, JUnit Jupiter 6.1.3 (managed by the Spring Boot
   BOM), ArchUnit 1.5.1, MockK 1.14.13, JaCoCo 0.8.16;
 - PostgreSQL 16.16 (container image), Flyway 12.11.0, Hibernate 7.4.18.Final,
-  Testcontainers 2.0.5, and Keycloak 26.8.3 (container image); Spring Security
-  7.2.1 is supplied by the Spring Boot BOM. Security tests use
+  Testcontainers 2.0.5, Keycloak 26.8.3, and Mailpit 1.35.1 (container images);
+  Spring Security 7.2.1 and Spring Mail are supplied by the Spring Boot BOM. Security tests use
   `spring-security-test` mock JWTs and do not start Keycloak.
 
 The application uses Spring Boot's dependency management for libraries it
@@ -463,7 +540,7 @@ docs/rules.md       deterministic rule and input-format reference
 docs/adr/           architecture decision records
 keycloak/           local realm export: two fictional users, user CLI client, machine client
 server/src/main/resources/db/migration/  Flyway migrations and reference-data seed
-server/src/main/kotlin/.../{admin,batch,catalog,config,error,http,openapi,review,rules,security,web}/  application code
+server/src/main/kotlin/.../{admin,batch,catalog,config,error,http,notifications,openapi,review,rules,security,web}/  application code
 gradle/             version catalog and wrapper
 .github/workflows/  CI
 ```
@@ -477,7 +554,9 @@ separation and the deny-by-default matrix),
 [ADR 0004](docs/adr/0004-durable-jobs-without-a-broker.md) (PostgreSQL jobs,
 `SKIP LOCKED`, retries, dead letters, reconciliation) and
 [ADR 0005](docs/adr/0005-short-lived-encrypted-source.md) (short-lived AES-GCM
-source retention for BATCH).
+source retention for BATCH), plus
+[ADR 0006](docs/adr/0006-rule-subscriptions-and-digest-outbox.md) (rule
+subscriptions, trigger/visible semantics, and the e-mail outbox).
 
 ## Configuration
 
@@ -490,14 +569,17 @@ source retention for BATCH).
 | `CITEWISE_SECURITY_ISSUER_URI` | — | Required OAuth2 issuer (`http://localhost:8081/realms/citewise` locally). Startup fails fast if missing or malformed. |
 | `CITEWISE_SECURITY_JWK_SET_URI` | — | Required RS256 JWK set URL. Startup fails fast if missing or malformed. |
 | `CITEWISE_SOURCE_ENCRYPTION_KEY` | — | Required base64-encoded 32-byte AES-256-GCM key for the BATCH source column. Startup fails if missing or invalid. |
+| `SPRING_MAIL_HOST` | `localhost` | SMTP host for the digest dispatcher; local Compose maps Mailpit on localhost. |
+| `SPRING_MAIL_PORT` | `1025` | SMTP port (Mailpit fake SMTP). |
+| `CITEWISE_NOTIFICATIONS_FROM_ADDRESS` | `no-reply@citewise.example.invalid` | Fictional sender address validated at startup. |
 
 Copy `.env.example` only if your tooling needs a local environment file. Never
 commit `.env`; it is ignored. Flyway and JPA validate the schema; Hibernate does
 not create or alter tables. The `KEYCLOAK_*` and `KC_HOSTNAME` variables in
 that file are read by Compose and by the realm import placeholders; they are
-not application settings. `docker-compose.yml` starts PostgreSQL and Keycloak
-only — the app is still started with Gradle until the Stage 7 image and Compose
-service exist.
+not application settings. `docker-compose.yml` starts PostgreSQL, Keycloak, and
+Mailpit only — the app is still started with Gradle until the Stage 7 image and
+Compose service exist. Mailpit's UI is exposed only for local inspection.
 
 `docs/openapi-err-ignore.md` records the reviewed contract exceptions: the
 Stage 4 change (ten existing business operations stop allowing anonymous
@@ -509,11 +591,30 @@ The batch tunables live under `citewise.batch` (Spring relaxed binding also
 accepts environment overrides): `max-attempts=5`, `initial-backoff=2s`,
 `max-backoff=1m`, `source-ttl=30m`, `worker-interval-ms=2000`,
 `reconciliation-interval-ms=300000`, `reconciliation-window=60s`,
-`reconciliation-batch-size=100`, `worker-max-jobs-per-tick=100`, and
-`scheduling-enabled=true`. Test configuration disables the background scheduler
-so integration tests drive the worker and reconciler deterministically.
+`reconciliation-batch-size=100`, and `worker-max-jobs-per-tick=100`. The
+notification dispatcher has `citewise.notifications` tunables:
+`max-attempts=5`, `initial-backoff=2s`, `max-backoff=1m`,
+`dispatch-interval-ms=2000`, `max-messages-per-tick=100`, and the validated
+`from-address`. `citewise.scheduling.enabled=true` is the shared gate for the
+background schedulers. Test configuration sets it to false so integration tests
+drive the worker, reconciler, and dispatcher deterministically.
 
-## Known limitations (Stage 5)
+## Known limitations (Stage 6)
+
+- Notification delivery is **at least once**. The dispatcher sends inside a
+  row-locked transaction and marks the row `SENT` on success; a crash after SMTP
+  accepted the message but before commit may resend it on the next pass. There
+  is no delivery receipt or bounce handling. After the configured attempts a
+  message becomes `FAILED`; there is no admin endpoint to list or retry failed
+  e-mail rows, and Mailpit is only a local fake SMTP server (messages are not
+  persisted to disk and never reach real recipients).
+- Recipient groups can be created, renamed, and re-addressed, but not deleted;
+  deleting a subscription is supported. There is no channel abstraction beyond
+  e-mail in this stage: new recipients receive e-mail through the one SMTP
+  configuration. There is no webhook, SMS, template editor, unsubscribe link,
+  HTML digest, or per-user subscription login. Group changes apply to future
+  reviews; queued rows keep the recipient/subject/body snapshot taken when the
+  review completed. Outbox rows and failed rows are not pruned in this stage.
 
 - `WEB` remains synchronous and still keeps source text only in memory. BATCH
   text is encrypted at rest in `document_reviews.source_ciphertext` for at most
@@ -542,9 +643,9 @@ so integration tests drive the worker and reconciler deterministically.
 - An NHR clause's identity (article/paragraph/item) is immutable after creation;
   admins change its status and replacement. Clauses are not deleted. There is
   no optimistic locking on admin edits yet.
-- Notifications, full application container, Mailpit, or web UI do not exist yet.
-  The Compose file starts PostgreSQL and Keycloak; the app container and
-  remaining services arrive in Stage 7. There is no deployment.
+- A full application container and web UI do not exist yet. The Compose file
+  starts PostgreSQL, Keycloak, and Mailpit; the app container and remaining
+  delivery pieces arrive in Stage 7. There is no deployment.
 - The amount-in-words parser intentionally accepts a documented English subset.
   Unrecognized prose is ignored rather than reported as a mismatch.
 - No production traffic, benchmarks, users, or quality metrics are claimed.
@@ -566,7 +667,7 @@ Each stage ends with a green build and a review stop.
   coverage, structured logs and privacy tests.
 - [x] **Stage 5 — Asynchronous processing:** jobs, SKIP LOCKED workers, retries,
   dead letters, reconciliation, idempotency, and encrypted text retention.
-- [ ] **Stage 6 — Notifications:** subscriptions, trigger/visible matrix, digest
+- [x] **Stage 6 — Notifications:** subscriptions, trigger/visible matrix, digest
   outbox, Mailpit.
 - [ ] **Stage 7 — Delivery:** Docker, Compose, digest promotion, Dependabot,
   full README and ADRs.

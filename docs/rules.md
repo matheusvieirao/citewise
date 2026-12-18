@@ -200,6 +200,37 @@ existing pending jobs are left untouched. Its run counters and re-enqueued
 document actions are recorded in `reconciliation_runs` and
 `reconciliation_actions`, so a second pass is a no-op.
 
+## Rule subscriptions and e-mail digests
+
+Analysis profiles decide which rules **run**. `recipient_groups` and
+`notification_subscriptions` decide **who is notified** and about which rule
+codes. Each subscription links one group to one rule code with two independent
+flags:
+
+| `trigger` | `visible` | Effect when the rule produces a finding |
+| --- | --- | --- |
+| true | true | Causes the group's digest and shows the finding. |
+| true | false | Causes the digest but hides that finding. |
+| false | true | Does not trigger an e-mail by itself; is shown if another subscription in the group triggers. |
+| false | false | No effect. |
+
+At the completion transaction of a `WEB` review or a successful `BATCH` job, one
+`notification_outbox` row is inserted per group whose triggered rule matched.
+There is at most one row per `(document_id, recipient_group_id)`. Its snapshot
+body contains only that group's visible findings (already-masked excerpts,
+messages, suggestions), never hidden findings or raw source text. A group with
+no visible finding still gets its triggered digest with a generic no-visible-
+findings sentence. Disabling a rule in the profile means it produces no finding
+and its subscriptions cannot fire. Admin changes affect future reviews, not
+already queued rows.
+
+The scheduled dispatcher locks one due row at a time with
+`FOR UPDATE SKIP LOCKED` and sends through Spring Mail to Mailpit locally. SMTP
+failures retry with bounded exponential backoff and after the configured attempts
+the row becomes `FAILED`. Delivery is at least once. Recipient groups and
+subscriptions are managed only by `ADMIN` under `/api/v1/admin/**`; the digest
+dispatcher has no admin inspection endpoint.
+
 ## Excerpts and privacy
 
 The engine derives each excerpt from the finding's source span, collapses
@@ -211,14 +242,17 @@ through the parsed spans they inspect. The application persists the source SHA-2
 request metadata, review status, timestamps, and masked findings. WEB never
 stores the source text. BATCH stores it only as AES-256-GCM ciphertext bound to
 the document id, with a configured TTL, and clears that column after successful
-analysis, discard, or expiry. Re-analysing a document requires submitting its
-text again.
+analysis, discard, or expiry. E-mail digest bodies contain only the group-visible
+findings with their masked excerpts and never the raw source. Re-analysing a
+document requires submitting its text again.
 
-## Current boundaries (Stage 5)
+## Current boundaries (Stage 6)
 
-Both the synchronous `WEB` review and asynchronous `BATCH` processing exist.
-PostgreSQL persists review metadata, findings, jobs, idempotency claims, dead
-letters, reconciliation records, profiles, and the NHR catalog; bearer
-authentication enforces the ADMIN/ANALYST roles and machine scope. There is no
-notification, application container, or real deployment yet. Those capabilities
-belong to the following stages in the [README](../README.md#roadmap).
+The synchronous `WEB` review, asynchronous `BATCH` processing, and e-mail
+notification digests to Mailpit exist. PostgreSQL persists review metadata,
+findings, jobs, idempotency claims, dead letters, reconciliation records,
+profiles, recipient groups, subscriptions, e-mail outbox rows, and the NHR
+catalog; bearer authentication enforces the ADMIN/ANALYST roles and machine
+scope. There is no application container, real SMTP delivery, or real deployment
+yet. Those capabilities belong to the following stages in the
+[README](../README.md#roadmap).

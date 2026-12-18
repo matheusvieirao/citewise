@@ -86,7 +86,7 @@ reset a retry. Every pass records scanned/re-enqueued/skipped counts in
 document. Reconciliation does not automatically reopen dead letters or repair
 arbitrary inconsistent terminal states.
 
-The scheduler is enabled by default through `citewise.batch.scheduling-enabled`;
+The scheduler is enabled by default through `citewise.scheduling.enabled`;
 tests set it to false and call the worker/reconciler directly. Multiple app
 instances are safe because PostgreSQL does the arbitration; no separate worker
 binary or broker is needed.
