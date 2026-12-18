@@ -4,6 +4,9 @@ import org.springframework.jdbc.core.JdbcTemplate
 
 object BatchTestData {
     private val TABLES_IN_DELETE_ORDER = listOf(
+        "notification_outbox",
+        "notification_subscriptions",
+        "recipient_groups",
         "reconciliation_actions",
         "reconciliation_runs",
         "dead_letters",

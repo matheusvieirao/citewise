@@ -22,11 +22,21 @@ class FlywaySchemaIntegrationTest {
             String::class.java,
         )
 
-        assertEquals(listOf("1", "2", "3"), versions)
+        assertEquals(listOf("1", "2", "3", "4"), versions)
         assertEquals(24L, jdbcTemplate.queryForObject("SELECT count(*) FROM nhr_clauses", Long::class.java))
         assertEquals(5L, jdbcTemplate.queryForObject("SELECT count(*) FROM nhr_clauses WHERE status = 'REPEALED'", Long::class.java))
         assertEquals(6L, jdbcTemplate.queryForObject("SELECT count(*) FROM analysis_profiles", Long::class.java))
         assertEquals(48L, jdbcTemplate.queryForObject("SELECT count(*) FROM analysis_profile_rules", Long::class.java))
+        for (table in listOf("recipient_groups", "notification_subscriptions", "notification_outbox")) {
+            assertEquals(
+                1L,
+                jdbcTemplate.queryForObject(
+                    "SELECT count(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ?",
+                    Long::class.java,
+                    table,
+                ),
+            )
+        }
     }
 
     @Test
@@ -41,6 +51,7 @@ class FlywaySchemaIntegrationTest {
         assertTrue("idx_document_reviews_batch_reconciliation" in indexes)
         assertTrue("idx_document_jobs_due" in indexes)
         assertTrue("idx_dead_letters_history" in indexes)
+        assertTrue("idx_notification_outbox_due" in indexes)
         assertTrue("idx_nhr_clauses_replaced_by" in indexes)
         assertTrue("uq_document_findings_order" in indexes)
     }

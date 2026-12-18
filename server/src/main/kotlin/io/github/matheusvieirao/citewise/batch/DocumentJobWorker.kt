@@ -8,6 +8,7 @@ import io.github.matheusvieirao.citewise.contract.DocumentMetadata
 import io.github.matheusvieirao.citewise.contract.DocumentSubmissionRequest
 import io.github.matheusvieirao.citewise.contract.ReportingPeriod
 import io.github.matheusvieirao.citewise.contract.ReviewStatus
+import io.github.matheusvieirao.citewise.notifications.NotificationDigestEnqueuer
 import io.github.matheusvieirao.citewise.review.DocumentFindingRepository
 import io.github.matheusvieirao.citewise.review.DocumentReviewEntity
 import io.github.matheusvieirao.citewise.review.DocumentReviewRepository
@@ -53,6 +54,7 @@ class DocumentJobWorker(
     private val catalog: DatabaseRuleCatalog,
     private val cipher: SourceTextCipher,
     private val properties: BatchProperties,
+    private val notifications: NotificationDigestEnqueuer,
 ) {
     private val log = LoggerFactory.getLogger(DocumentJobWorker::class.java)
 
@@ -98,6 +100,7 @@ class DocumentJobWorker(
         job.finishedAt = now
         job.lastErrorClass = null
         job.lastErrorMessage = null
+        notifications.enqueueFor(review, analysis)
         log.info(
             "document_job_completed jobId={} documentId={} findings={}",
             jobId,

@@ -12,6 +12,9 @@ security:
 tags:
 - name: Admin — analysis profiles
   description: Inspect and update rule selection. Requires the ADMIN realm role.
+- name: Admin — notifications
+  description: Manage recipient groups and rule subscriptions. Requires the ADMIN
+    realm role.
 - name: Batch documents
   description: Asynchronous machine-channel submission. Requires OAuth2 scope documents:submit.
 - name: Admin — NHR catalog
@@ -22,6 +25,73 @@ tags:
   description: Submit and read documents for deterministic review. Requires the ANALYST
     or ADMIN realm role.
 paths:
+  /api/v1/admin/subscriptions/{id}:
+    put:
+      tags:
+      - Admin — notifications
+      summary: Change the trigger and visible flags of a subscription
+      operationId: updateSubscription
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSubscriptionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionResponse"
+    delete:
+      tags:
+      - Admin — notifications
+      summary: Remove a subscription
+      operationId: deleteSubscription
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+  /api/v1/admin/recipient-groups/{id}:
+    put:
+      tags:
+      - Admin — notifications
+      summary: Update a recipient group name or e-mail address
+      operationId: updateGroup
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipientGroupRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipientGroupResponse"
   /api/v1/admin/nhr-clauses/{id}:
     get:
       tags:
@@ -295,6 +365,72 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DocumentReviewResponse"
+  /api/v1/admin/subscriptions:
+    get:
+      tags:
+      - Admin — notifications
+      summary: List subscriptions with their trigger/visible flags
+      operationId: listSubscriptions
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubscriptionResponse"
+    post:
+      tags:
+      - Admin — notifications
+      summary: Subscribe a recipient group to one rule code
+      operationId: createSubscription
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubscriptionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionResponse"
+  /api/v1/admin/recipient-groups:
+    get:
+      tags:
+      - Admin — notifications
+      summary: List recipient groups
+      operationId: listGroups
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RecipientGroupResponse"
+    post:
+      tags:
+      - Admin — notifications
+      summary: Create a recipient group
+      operationId: createGroup
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipientGroupRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipientGroupResponse"
   /api/v1/admin/nhr-clauses:
     get:
       tags:
@@ -495,6 +631,69 @@ paths:
                   $ref: "#/components/schemas/AnalysisProfileResponse"
 components:
   schemas:
+    UpdateSubscriptionRequest:
+      type: object
+      properties:
+        trigger:
+          type: boolean
+        visible:
+          type: boolean
+      required:
+      - trigger
+      - visible
+    SubscriptionResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        recipientGroupId:
+          type: integer
+          format: int64
+        recipientGroupName:
+          type: string
+        ruleCode:
+          type: string
+        trigger:
+          type: boolean
+        visible:
+          type: boolean
+      required:
+      - id
+      - recipientGroupId
+      - recipientGroupName
+      - ruleCode
+      - trigger
+      - visible
+    RecipientGroupRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          minLength: 0
+        emailAddress:
+          type: string
+          format: email
+          maxLength: 254
+          minLength: 0
+      required:
+      - emailAddress
+      - name
+    RecipientGroupResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        emailAddress:
+          type: string
+      required:
+      - emailAddress
+      - id
+      - name
     NhrClauseRefDto:
       type: object
       properties:
@@ -765,6 +964,25 @@ components:
       - error
       - info
       - warning
+    CreateSubscriptionRequest:
+      type: object
+      properties:
+        recipientGroupId:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        ruleCode:
+          type: string
+          minLength: 1
+        trigger:
+          type: boolean
+        visible:
+          type: boolean
+      required:
+      - recipientGroupId
+      - ruleCode
+      - trigger
+      - visible
     CreateNhrClauseRequest:
       type: object
       properties:

@@ -7,6 +7,7 @@ import io.github.matheusvieirao.citewise.contract.DocumentSubmissionRequest
 import io.github.matheusvieirao.citewise.contract.PageResponse
 import io.github.matheusvieirao.citewise.contract.ReviewStatus
 import io.github.matheusvieirao.citewise.error.ResourceNotFoundException
+import io.github.matheusvieirao.citewise.notifications.NotificationDigestEnqueuer
 import io.github.matheusvieirao.citewise.rules.AnalysisEngine
 import io.github.matheusvieirao.citewise.rules.AnalysisProfileProvider
 import io.github.matheusvieirao.citewise.rules.parser.DocumentParser
@@ -25,6 +26,7 @@ class DocumentReviewService(
     private val documentReviews: DocumentReviewRepository,
     private val documentFindings: DocumentFindingRepository,
     private val documentPageQuery: DocumentPageQuery,
+    private val notifications: NotificationDigestEnqueuer,
 ) {
     @Transactional
     fun review(request: DocumentSubmissionRequest): DocumentReviewResponse {
@@ -49,6 +51,7 @@ class DocumentReviewService(
         )
         documentReviews.save(review)
         documentFindings.saveAll(findingRows)
+        notifications.enqueueFor(review, findingRows)
         return documentReviewResponse(review, findingRows)
     }
 

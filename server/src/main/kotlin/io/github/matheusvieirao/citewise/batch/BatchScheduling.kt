@@ -10,11 +10,11 @@ import java.time.Clock
 
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-@ConditionalOnProperty(prefix = "citewise.batch", name = ["scheduling-enabled"], havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "citewise.scheduling", name = ["enabled"], havingValue = "true", matchIfMissing = true)
 class BatchSchedulingConfiguration
 
 @Component
-@ConditionalOnProperty(prefix = "citewise.batch", name = ["scheduling-enabled"], havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "citewise.scheduling", name = ["enabled"], havingValue = "true", matchIfMissing = true)
 class BatchScheduler(
     private val worker: DocumentJobWorker,
     private val sourceRetention: SourceRetentionService,

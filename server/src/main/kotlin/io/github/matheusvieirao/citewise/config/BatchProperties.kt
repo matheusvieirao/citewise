@@ -22,7 +22,6 @@ data class BatchProperties(
     val reconciliationBatchSize: Int = 100,
     @field:Min(1)
     val workerMaxJobsPerTick: Int = 100,
-    val schedulingEnabled: Boolean = true,
 ) {
     init {
         require(initialBackoff > Duration.ZERO) { "citewise.batch.initial-backoff must be positive" }

@@ -13,6 +13,15 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:1025}
+    properties:
+      mail.smtp.auth: false
+      mail.smtp.starttls.enable: false
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
 
 server:
   error:
@@ -30,6 +39,8 @@ citewise:
     jwk-set-uri: ${CITEWISE_SECURITY_JWK_SET_URI:}
   source-protection:
     encryption-key: ${CITEWISE_SOURCE_ENCRYPTION_KEY:}
+  scheduling:
+    enabled: true
   batch:
     max-attempts: 5
     initial-backoff: 2s
@@ -40,7 +51,13 @@ citewise:
     reconciliation-window: 60s
     reconciliation-batch-size: 100
     worker-max-jobs-per-tick: 100
-    scheduling-enabled: true
+  notifications:
+    from-address: ${CITEWISE_NOTIFICATIONS_FROM_ADDRESS:no-reply@citewise.example.invalid}
+    max-attempts: 5
+    initial-backoff: 2s
+    max-backoff: 1m
+    dispatch-interval-ms: 2000
+    max-messages-per-tick: 100
 
 logging:
   structured:

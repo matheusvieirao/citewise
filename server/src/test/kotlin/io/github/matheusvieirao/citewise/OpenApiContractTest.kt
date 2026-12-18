@@ -25,7 +25,7 @@ class OpenApiContractTest {
     private lateinit var mockMvc: MockMvc
 
     @Test
-    fun `OpenAPI document describes the Stage 1 contract with examples`() {
+    fun `OpenAPI document describes the contract with examples`() {
         mockMvc.perform(get("/v3/api-docs"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.openapi").exists())
@@ -39,6 +39,19 @@ class OpenApiContractTest {
             .andExpect(jsonPath("$.paths['/api/v1/admin/nhr-clauses'].get").exists())
             .andExpect(jsonPath("$.paths['/api/v1/admin/nhr-clauses'].post").exists())
             .andExpect(jsonPath("$.paths['/api/v1/admin/nhr-clauses/{id}'].put").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/batch/documents'].post").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/batch/documents/{id}'].get").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/dead-letters'].get").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/dead-letters/{id}/reprocess'].post").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/dead-letters/reprocess'].post").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/dead-letters/{id}/discard'].post").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/recipient-groups'].get").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/recipient-groups'].post").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/recipient-groups/{id}'].put").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/subscriptions'].get").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/subscriptions'].post").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/subscriptions/{id}'].put").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/subscriptions/{id}'].delete").exists())
             .andExpect(
                 jsonPath("$.paths['/api/v1/documents'].post.requestBody.content['application/json'].examples['resident-notice']").exists(),
             )
@@ -54,6 +67,11 @@ class OpenApiContractTest {
             .andExpect(jsonPath("$.components.schemas.PageResponseDocumentReviewResponse").exists())
             .andExpect(jsonPath("$.components.schemas.AnalysisProfileResponse").exists())
             .andExpect(jsonPath("$.components.schemas.NhrClauseResponse").exists())
+            .andExpect(jsonPath("$.components.schemas.RecipientGroupRequest").exists())
+            .andExpect(jsonPath("$.components.schemas.RecipientGroupResponse").exists())
+            .andExpect(jsonPath("$.components.schemas.CreateSubscriptionRequest").exists())
+            .andExpect(jsonPath("$.components.schemas.UpdateSubscriptionRequest").exists())
+            .andExpect(jsonPath("$.components.schemas.SubscriptionResponse").exists())
             .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.type").value("http"))
             .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
             .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.bearerFormat").value("JWT"))
