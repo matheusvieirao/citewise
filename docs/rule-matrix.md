@@ -2,8 +2,8 @@
 
 <!-- GENERATED FILE: regenerate with CITEWISE_UPDATE_RULE_MATRIX=true. Do not edit by hand. -->
 
-This file is rendered from the Stage 2 seed profiles and the registered rules.
-Stage 3 moves profiles to PostgreSQL; the renderer stays deterministic.
+This file is rendered from the PostgreSQL analysis profiles and the registered rules.
+Flyway seeds the initial rows; admins edit profile rules through /api/v1/admin/analysis-profiles.
 
 ## Rules
 

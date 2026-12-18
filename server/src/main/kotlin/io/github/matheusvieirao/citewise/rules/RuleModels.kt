@@ -49,6 +49,7 @@ data class EnabledRule(
  * profiles from a classpath resource; Stage 3 moves them to PostgreSQL.
  */
 data class AnalysisProfile(
+    val id: Long? = null,
     val name: String,
     val documentType: DocumentType,
     val channel: AnalysisChannel,

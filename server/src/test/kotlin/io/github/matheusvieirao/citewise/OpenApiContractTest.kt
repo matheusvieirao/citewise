@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.context.annotation.Import
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
@@ -17,6 +18,7 @@ import java.nio.charset.StandardCharsets
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(TestcontainersConfiguration::class)
 class OpenApiContractTest {
 
     @Autowired
@@ -30,6 +32,13 @@ class OpenApiContractTest {
             .andExpect(jsonPath("$.info.title").value("Citewise API"))
             .andExpect(jsonPath("$.info.version").value("v1"))
             .andExpect(jsonPath("$.paths['/api/v1/documents'].post").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/documents'].get").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/documents/{id}'].get").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/analysis-profiles'].get").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/analysis-profiles/{id}'].put").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/nhr-clauses'].get").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/nhr-clauses'].post").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/admin/nhr-clauses/{id}'].put").exists())
             .andExpect(
                 jsonPath("$.paths['/api/v1/documents'].post.requestBody.content['application/json'].examples['resident-notice']").exists(),
             )
@@ -42,6 +51,9 @@ class OpenApiContractTest {
             .andExpect(jsonPath("$.components.schemas.DocumentSubmissionRequest").exists())
             .andExpect(jsonPath("$.components.schemas.DocumentReviewResponse").exists())
             .andExpect(jsonPath("$.components.schemas.FindingResponse").exists())
+            .andExpect(jsonPath("$.components.schemas.PageResponseDocumentReviewResponse").exists())
+            .andExpect(jsonPath("$.components.schemas.AnalysisProfileResponse").exists())
+            .andExpect(jsonPath("$.components.schemas.NhrClauseResponse").exists())
     }
 
     @Test

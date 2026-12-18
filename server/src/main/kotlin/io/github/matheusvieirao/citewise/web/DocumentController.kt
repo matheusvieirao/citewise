@@ -2,6 +2,7 @@ package io.github.matheusvieirao.citewise.web
 
 import io.github.matheusvieirao.citewise.contract.DocumentReviewResponse
 import io.github.matheusvieirao.citewise.contract.DocumentSubmissionRequest
+import io.github.matheusvieirao.citewise.contract.PageResponse
 import io.github.matheusvieirao.citewise.openapi.OpenApiExamples
 import io.github.matheusvieirao.citewise.review.DocumentReviewService
 import io.swagger.v3.oas.annotations.Operation
@@ -12,17 +13,25 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.Min
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.validation.annotation.Validated
+import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/documents")
 @Tag(name = "Documents", description = "Submit documents for deterministic review.")
+@Validated
 class DocumentController(
     private val reviews: DocumentReviewService,
 ) {
@@ -31,7 +40,7 @@ class DocumentController(
     @Operation(
         summary = "Submit a document for review",
         description = "Validates the request envelope and runs the deterministic rules for the synchronous WEB channel. " +
-            "The response contains the findings and severity counts. Nothing is persisted in Stage 2.",
+            "Persists review metadata, the source SHA-256 digest, and findings; the source text is not stored at rest.",
     )
     @ApiResponses(
         ApiResponse(
@@ -146,4 +155,27 @@ class DocumentController(
         request: DocumentSubmissionRequest,
     ): ResponseEntity<DocumentReviewResponse> =
         ResponseEntity.status(HttpStatus.CREATED).body(reviews.review(request))
+
+    @GetMapping(produces = [MediaType.APPLICATION_JSON_VALUE])
+    @Operation(
+        summary = "List persisted reviews",
+        description = "Returns newest submissions first. Page size is capped at 100.",
+    )
+    fun list(
+        @RequestParam(defaultValue = "0")
+        @Min(value = 0, message = "page must be greater than or equal to zero")
+        page: Int,
+        @RequestParam(defaultValue = "20")
+        @Min(value = 1, message = "size must be at least 1")
+        @Max(value = 100, message = "size must be at most 100")
+        size: Int,
+    ): PageResponse<DocumentReviewResponse> = reviews.list(page, size)
+
+    @GetMapping("/{id}", produces = [MediaType.APPLICATION_JSON_VALUE])
+    @Operation(summary = "Get one persisted review")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Review found."),
+        ApiResponse(responseCode = "404", description = "No review exists with this identifier."),
+    )
+    fun get(@PathVariable id: UUID): DocumentReviewResponse = reviews.findById(id)
 }

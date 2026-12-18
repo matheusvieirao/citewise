@@ -2,19 +2,22 @@ package io.github.matheusvieirao.citewise.rules
 
 import io.github.matheusvieirao.citewise.catalog.ClauseRef
 import io.github.matheusvieirao.citewise.catalog.ClauseStatus
-import io.github.matheusvieirao.citewise.catalog.RuleCatalog
+import io.github.matheusvieirao.citewise.catalog.DatabaseRuleCatalog
 import io.github.matheusvieirao.citewise.contract.AnalysisChannel
 import io.github.matheusvieirao.citewise.contract.DocumentType
+import io.github.matheusvieirao.citewise.TestcontainersConfiguration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
 import java.nio.file.Files
 import java.nio.file.Path
 
 @SpringBootTest
+@Import(TestcontainersConfiguration::class)
 class RuleMatrixTest {
 
     @Autowired
@@ -24,10 +27,10 @@ class RuleMatrixTest {
     private lateinit var registry: RuleRegistry
 
     @Autowired
-    private lateinit var catalog: RuleCatalog
+    private lateinit var catalog: DatabaseRuleCatalog
 
     @Test
-    fun `seed profiles cover every document type and channel and enable every registered rule`() {
+    fun `database profiles cover every document type and channel and enable every registered rule`() {
         val all = profiles.all()
 
         assertEquals(DocumentType.entries.size * AnalysisChannel.entries.size, all.size)
@@ -65,15 +68,16 @@ class RuleMatrixTest {
 
     @Test
     fun `default rulebook contains active and repealed clauses with valid replacements`() {
-        val active = catalog.find(ClauseRef(12, 3, "II"))
+        val snapshot = catalog.snapshot()
+        val active = snapshot.find(ClauseRef(12, 3, "II"))
         assertNotNull(active)
         assertEquals(ClauseStatus.ACTIVE, active!!.status)
 
-        val repealed = catalog.find(ClauseRef(13, 2, "IV"))
+        val repealed = snapshot.find(ClauseRef(13, 2, "IV"))
         assertNotNull(repealed)
         assertEquals(ClauseStatus.REPEALED, repealed!!.status)
         assertNotNull(repealed.replacedBy)
-        assertNotNull(catalog.find(repealed.replacedBy!!))
-        assertTrue(catalog.allClauses().any { it.status == ClauseStatus.ACTIVE })
+        assertNotNull(snapshot.find(repealed.replacedBy!!))
+        assertTrue(snapshot.allClauses().any { it.status == ClauseStatus.ACTIVE })
     }
 }

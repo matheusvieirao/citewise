@@ -8,17 +8,145 @@ servers:
 - url: /
   description: Current host
 tags:
+- name: Admin — analysis profiles
+  description: Inspect and update rule selection. Authorization arrives in Stage 4.
+- name: Admin — NHR catalog
+  description: Manage the fictional rulebook catalog. Authorization arrives in Stage
+    4.
 - name: Documents
   description: Submit documents for deterministic review.
 paths:
+  /api/v1/admin/nhr-clauses/{id}:
+    get:
+      tags:
+      - Admin — NHR catalog
+      summary: Get an NHR clause
+      operationId: get
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NhrClauseResponse"
+    put:
+      tags:
+      - Admin — NHR catalog
+      summary: Update an NHR clause status and replacement
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNhrClauseRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NhrClauseResponse"
+  /api/v1/admin/analysis-profiles/{id}:
+    get:
+      tags:
+      - Admin — analysis profiles
+      summary: Get an analysis profile
+      operationId: get_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisProfileResponse"
+    put:
+      tags:
+      - Admin — analysis profiles
+      summary: Replace the rules enabled for an analysis profile
+      description: Replaces the complete enabled-rule set. Each entry may override
+        the rule's default severity.
+      operationId: update_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAnalysisProfileRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisProfileResponse"
   /api/v1/documents:
+    get:
+      tags:
+      - Documents
+      summary: List persisted reviews
+      description: Returns newest submissions first. Page size is capped at 100.
+      operationId: list
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseDocumentReviewResponse"
     post:
       tags:
       - Documents
       summary: Submit a document for review
-      description: Validates the request envelope and runs the deterministic rules
-        for the synchronous WEB channel. The response contains the findings and severity
-        counts. Nothing is persisted in Stage 2.
+      description: "Validates the request envelope and runs the deterministic rules\
+        \ for the synchronous WEB channel. Persists review metadata, the source SHA-256\
+        \ digest, and findings; the source text is not stored at rest."
       operationId: submit
       requestBody:
         description: A fictional document plus optional request metadata.
@@ -120,8 +248,218 @@ paths:
           description: The request Content-Type is not application/json.
           content:
             application/problem+json: {}
+  /api/v1/admin/nhr-clauses:
+    get:
+      tags:
+      - Admin — NHR catalog
+      summary: List NHR clauses
+      operationId: list_1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NhrClauseResponse"
+    post:
+      tags:
+      - Admin — NHR catalog
+      summary: Create an NHR clause
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateNhrClauseRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NhrClauseResponse"
+  /api/v1/documents/{id}:
+    get:
+      tags:
+      - Documents
+      summary: Get one persisted review
+      operationId: get_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Review found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentReviewResponse"
+        "404":
+          description: No review exists with this identifier.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentReviewResponse"
+  /api/v1/admin/analysis-profiles:
+    get:
+      tags:
+      - Admin — analysis profiles
+      summary: List analysis profiles
+      operationId: list_2
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AnalysisProfileResponse"
 components:
   schemas:
+    NhrClauseRefDto:
+      type: object
+      properties:
+        article:
+          type: integer
+          format: int32
+          minimum: 1
+        paragraph:
+          type:
+          - integer
+          - "null"
+          format: int32
+          minimum: 1
+        item:
+          type:
+          - string
+          - "null"
+          maxLength: 8
+          minLength: 0
+          pattern: "[IVXLCDMivxlcdm]+|[0-9]+"
+      required:
+      - article
+    UpdateNhrClauseRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - REPEALED
+        replacedBy:
+          oneOf:
+          - $ref: "#/components/schemas/NhrClauseRefDto"
+          - type: "null"
+      required:
+      - status
+    NhrClauseResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        article:
+          type: integer
+          format: int32
+        paragraph:
+          type:
+          - integer
+          - "null"
+          format: int32
+        item:
+          type:
+          - string
+          - "null"
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - REPEALED
+        replacedBy:
+          oneOf:
+          - $ref: "#/components/schemas/NhrClauseRefDto"
+          - type: "null"
+      required:
+      - article
+      - id
+      - status
+    EnabledRuleUpdate:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+        severityOverride:
+          type:
+          - string
+          - "null"
+          enum:
+          - ERROR
+          - WARNING
+          - INFO
+      required:
+      - code
+    UpdateAnalysisProfileRequest:
+      type: object
+      properties:
+        enabledRules:
+          type: array
+          items:
+            $ref: "#/components/schemas/EnabledRuleUpdate"
+      required:
+      - enabledRules
+    AnalysisProfileResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        documentType:
+          type: string
+          enum:
+          - LEASE_AMENDMENT
+          - EXPENSE_REPORT
+          - RESIDENT_NOTICE
+        channel:
+          type: string
+          enum:
+          - WEB
+          - BATCH
+        enabledRules:
+          type: array
+          items:
+            $ref: "#/components/schemas/EnabledRuleResponse"
+      required:
+      - channel
+      - documentType
+      - enabledRules
+      - id
+      - name
+    EnabledRuleResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        severityOverride:
+          type:
+          - string
+          - "null"
+          enum:
+          - ERROR
+          - WARNING
+          - INFO
+      required:
+      - code
     DocumentMetadata:
       type: object
       properties:
@@ -256,3 +594,60 @@ components:
       - error
       - info
       - warning
+    CreateNhrClauseRequest:
+      type: object
+      properties:
+        article:
+          type: integer
+          format: int32
+          minimum: 1
+        paragraph:
+          type:
+          - integer
+          - "null"
+          format: int32
+          minimum: 1
+        item:
+          type:
+          - string
+          - "null"
+          maxLength: 8
+          minLength: 0
+          pattern: "[IVXLCDMivxlcdm]+|[0-9]+"
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - REPEALED
+        replacedBy:
+          oneOf:
+          - $ref: "#/components/schemas/NhrClauseRefDto"
+          - type: "null"
+      required:
+      - article
+      - status
+    PageResponseDocumentReviewResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentReviewResponse"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+      required:
+      - items
+      - page
+      - size
+      - totalElements
+      - totalPages

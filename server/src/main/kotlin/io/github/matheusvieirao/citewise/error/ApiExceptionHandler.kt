@@ -53,6 +53,37 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         )
     }
 
+    @ExceptionHandler(ResourceNotFoundException::class)
+    fun handleResourceNotFound(
+        exception: ResourceNotFoundException,
+        request: HttpServletRequest,
+    ): ResponseEntity<Any> = problemResponse(
+        kind = ProblemKind.RESOURCE_NOT_FOUND,
+        instance = request.requestURI,
+        detail = exception.message ?: "No resource exists at this path.",
+    )
+
+    @ExceptionHandler(ResourceConflictException::class)
+    fun handleResourceConflict(
+        exception: ResourceConflictException,
+        request: HttpServletRequest,
+    ): ResponseEntity<Any> = problemResponse(
+        kind = ProblemKind.RESOURCE_CONFLICT,
+        instance = request.requestURI,
+        detail = exception.message ?: "The resource conflicts with existing data.",
+    )
+
+    @ExceptionHandler(AdminValidationException::class)
+    fun handleAdminValidation(
+        exception: AdminValidationException,
+        request: HttpServletRequest,
+    ): ResponseEntity<Any> = problemResponse(
+        kind = ProblemKind.VALIDATION_FAILED,
+        instance = request.requestURI,
+        detail = "One or more request fields are invalid.",
+        errors = exception.violations,
+    )
+
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(exception: Exception, request: HttpServletRequest): ResponseEntity<Any> {
         log.error(
@@ -127,6 +158,7 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
             ProblemKind.NOT_ACCEPTABLE -> "The requested response media type is not available."
             ProblemKind.REQUEST_TOO_LARGE -> "The request body exceeds the configured size limit."
             ProblemKind.UNSUPPORTED_MEDIA_TYPE -> "The request media type is not supported. Use application/json."
+            ProblemKind.RESOURCE_CONFLICT -> "The request conflicts with existing data."
             ProblemKind.INTERNAL_ERROR -> "An unexpected error occurred."
         }
 

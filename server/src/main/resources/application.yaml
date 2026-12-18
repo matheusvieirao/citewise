@@ -7,6 +7,12 @@ spring:
   jackson:
     deserialization:
       fail-on-unknown-properties: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
 
 server:
   error:

@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(UnexpectedErrorHandlingTest.FailingController::class)
+@Import(UnexpectedErrorHandlingTest.FailingController::class, TestcontainersConfiguration::class)
 class UnexpectedErrorHandlingTest {
 
     @Autowired

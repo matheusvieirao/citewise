@@ -57,6 +57,12 @@ enum class ProblemKind(
         title = "Unsupported media type",
         status = HttpStatus.UNSUPPORTED_MEDIA_TYPE,
     ),
+    RESOURCE_CONFLICT(
+        code = "RESOURCE_CONFLICT",
+        type = URI.create("urn:citewise:problem:resource-conflict"),
+        title = "Resource conflict",
+        status = HttpStatus.CONFLICT,
+    ),
     INTERNAL_ERROR(
         code = "INTERNAL_ERROR",
         type = URI.create("urn:citewise:problem:internal-error"),

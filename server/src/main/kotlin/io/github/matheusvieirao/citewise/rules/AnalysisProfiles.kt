@@ -2,20 +2,24 @@ package io.github.matheusvieirao.citewise.rules
 
 import io.github.matheusvieirao.citewise.contract.AnalysisChannel
 import io.github.matheusvieirao.citewise.contract.DocumentType
-import org.springframework.core.io.ClassPathResource
-import tools.jackson.databind.json.JsonMapper
 
-data class AnalysisProfilesFile(
-    val profiles: List<AnalysisProfile>,
-)
+interface AnalysisProfileProvider {
+    fun find(documentType: DocumentType, channel: AnalysisChannel): AnalysisProfile?
 
-class AnalysisProfileProvider(profiles: List<AnalysisProfile>) {
+    fun require(documentType: DocumentType, channel: AnalysisChannel): AnalysisProfile =
+        find(documentType, channel)
+            ?: error("No analysis profile exists for $documentType/$channel")
+
+    fun all(): List<AnalysisProfile>
+}
+
+class InMemoryAnalysisProfileProvider(profiles: List<AnalysisProfile>) : AnalysisProfileProvider {
     private val byTypeAndChannel: Map<Pair<DocumentType, AnalysisChannel>, AnalysisProfile>
 
     init {
         val entries = profiles.associateBy { it.documentType to it.channel }
         require(entries.size == profiles.size) {
-            "Only one analysis profile per document type and channel is allowed in the Stage 2 seed set"
+            "Only one analysis profile per document type and channel is allowed"
         }
         for (profile in profiles) {
             require(profile.name.isNotBlank()) { "Analysis profile name must not be blank" }
@@ -26,26 +30,13 @@ class AnalysisProfileProvider(profiles: List<AnalysisProfile>) {
         byTypeAndChannel = entries
     }
 
-    fun find(documentType: DocumentType, channel: AnalysisChannel): AnalysisProfile? =
+    override fun find(documentType: DocumentType, channel: AnalysisChannel): AnalysisProfile? =
         byTypeAndChannel[documentType to channel]
 
-    fun require(documentType: DocumentType, channel: AnalysisChannel): AnalysisProfile =
-        find(documentType, channel)
-            ?: error("No analysis profile exists for $documentType/$channel")
+    override fun all(): List<AnalysisProfile> = byTypeAndChannel.values.sortedWith(PROFILE_ORDER)
 
-    fun all(): List<AnalysisProfile> =
-        byTypeAndChannel.values.sortedWith(
-            compareBy<AnalysisProfile>({ it.channel.ordinal }, { it.documentType.ordinal }, { it.name }),
-        )
-}
-
-object AnalysisProfileLoader {
-    const val RESOURCE_PATH = "profiles/analysis-profiles.json"
-
-    fun load(jsonMapper: JsonMapper): AnalysisProfileProvider {
-        val file = ClassPathResource(RESOURCE_PATH).inputStream.use {
-            jsonMapper.readValue(it, AnalysisProfilesFile::class.java)
-        }
-        return AnalysisProfileProvider(file.profiles)
+    private companion object {
+        val PROFILE_ORDER: Comparator<AnalysisProfile> =
+            compareBy<AnalysisProfile>({ it.channel.ordinal }, { it.documentType.ordinal }, { it.name })
     }
 }
