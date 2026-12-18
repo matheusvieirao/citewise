@@ -9,12 +9,13 @@ them against a fictional internal rulebook, the Northwind House Rules (NHR),
 and returns traceable findings with severity, character offsets, masked excerpts,
 and suggestions.
 
-> **Project status: Stage 8 of 9 complete — web workspace.** The React +
-> TypeScript + Vite workspace signs in with Keycloak OIDC Authorization Code +
-> PKCE, turns pasted text into offset-highlighted findings, groups similar
-> findings by rule code, records ignore/apply decisions, and paginates review
-> history. All seven backend stages remain delivered; only the Stage 9 corpus
-> tool awaits approval. There is still no real deployment. See
+> **Project status: all nine stages complete — web workspace and corpus tool.**
+> The React + TypeScript + Vite workspace signs in with Keycloak OIDC
+> Authorization Code + PKCE, turns pasted text into offset-highlighted findings,
+> groups similar findings by rule code, records ignore/apply decisions, and
+> paginates review history. The Python 3.12 corpus tool generates deterministic
+> synthetic documents with ground truth and measures per-rule precision and
+> recall against the running API. There is still no real deployment. See
 > [Roadmap](#roadmap).
 
 All names, documents, identifiers, and examples are fictional. Nothing here is
@@ -39,6 +40,13 @@ connected to a real employer, client, law, or personal data.
   audit trail, and paginates history. Vite proxies `/api` to the backend in local
   development. See [web/README.md](web/README.md) and
   [ADR 0008](docs/adr/0008-web-finding-decisions.md).
+- **Synthetic corpus and evaluator.** [tools/corpus/](tools/corpus/) is a Python
+  3.12 CLI that deterministically generates 46 fictional Northwind documents
+  with injected, known errors plus `ground_truth.json` (60 expected findings,
+  exact rule code and offsets). Its `evaluate` command calls the running WEB API
+  and reports per-rule precision and recall using exact code + span matching.
+  See [tools/corpus/README.md](tools/corpus/README.md) and
+  [ADR 0009](docs/adr/0009-synthetic-corpus-evaluation.md).
 - Eight finding codes covering the seven rule families: amount in words,
   CPF/CNPJ check digits (including alphanumeric CNPJ), required type-specific
   fields, impossible or out-of-period dates, missing/repealed/incomplete NHR
@@ -147,13 +155,13 @@ connected to a real employer, client, law, or personal data.
   `docker compose up -d --build --wait` starts **app, PostgreSQL, Keycloak, and
   Mailpit** with health-gated dependencies.
 - **Image delivery by digest.** `ci.yml` builds the container only after backend
-  tests, the contract check, and the web test/build job pass, tags it
+  tests, the contract check, and the web and corpus jobs pass, tags it
   `ghcr.io/matheusvieirao/citewise:sha-<commit>`, and publishes its digest in
   the run summary. The manual `promote.yml` workflow runs behind GitHub
   Environments with required reviewers and only re-tags that same digest as
   `:staging` or `:production`; it never rebuilds and never deploys. Dependabot
-  covers Gradle, Actions, Docker, and npm for the real web app, plus the pip
-  placeholder for Stage 9. See
+  covers Gradle, Actions, Docker, npm for the web app, and pip for the corpus
+  tool's development dependencies. See
   [Delivery and promotion](#delivery-and-promotion) and
   [ADR 0007](docs/adr/0007-promotion-by-image-digest.md).
 - **Fail-fast startup.** Required datasource and security configuration is
@@ -173,9 +181,11 @@ connected to a real employer, client, law, or personal data.
   Security's mock JWT support and need no running IdP. `web/` adds Vitest +
   Testing Library coverage for offsets, overlapping findings, grouping, API
   `401`/`403` handling, apply/ignore flows, stale drafts, and pagination.
-  JaCoCo reports; GitHub Actions runs backend tests/coverage, web tests/build,
-  the image pipeline, and an `oasdiff` compatibility check against the base
-  branch.
+  `tools/corpus/tests/` adds pytest coverage for the generator, ground truth,
+  exact-span scoring, report formatting, and the HTTP client. JaCoCo reports;
+  GitHub Actions runs backend tests/coverage, web tests/build, corpus lint/tests
+  and generated-file freshness, the image pipeline, and an `oasdiff`
+  compatibility check against the base branch.
 
 ## Architecture
 
@@ -186,9 +196,11 @@ the notification outbox all live in the same database. There is no message
 broker: `document_jobs` and `notification_outbox` are durable queues claimed
 with `FOR UPDATE SKIP LOCKED`. Keycloak supplies RS256 JWTs and Mailpit is the
 local fake SMTP server. The React workspace is a separate Vite app that signs in
-through Keycloak (Authorization Code + PKCE) and calls the same analyst API
-with its bearer token. See the [ADRs](docs/adr/) for the decisions behind the
-boundaries.
+  through Keycloak (Authorization Code + PKCE) and calls the same analyst API
+  with its bearer token. Outside the deployable application, `tools/corpus/`
+  is a Python CLI that generates synthetic inputs and evaluates the API's
+  findings against its ground truth. See the [ADRs](docs/adr/) for the decisions
+  behind the boundaries.
 
 ```mermaid
 flowchart LR
@@ -621,6 +633,64 @@ findings, finding grouping, API `401`/`403` mapping, apply/ignore flows, stale
 drafts, and paginated history. CI runs it in a separate `web` job before the
 container image job.
 
+The Stage 9 corpus tool can be checked from `tools/corpus`:
+
+```bash
+python -m venv .venv
+# PowerShell: .\.venv\Scripts\Activate.ps1
+# bash:       source .venv/bin/activate
+python -m pip install -r requirements.txt
+ruff check .
+ruff format --check .
+python -m pytest
+python -m citewise_corpus generate --check
+```
+
+The 13 pytest tests cover generator determinism and committed-corpus freshness,
+corpus composition, offset validity, exact-span matching, false positives from
+duplicates or wrong spans, false negatives, undefined rates, report formatting,
+input validation, and the HTTP JSON/bearer client. The `corpus` CI job runs the
+same checks without calling a live API.
+
+### Synthetic corpus evaluation
+
+The table below is the only quality-metric result in this README. It was
+measured against the local Compose stack on 2026-12-18 with the committed
+`tools/corpus/generated/` corpus, from `tools/corpus` with the virtualenv
+active:
+
+```bash
+export CITEWISE_CORPUS_PASSWORD=analyst_local_only   # bash
+# PowerShell: $env:CITEWISE_CORPUS_PASSWORD = "analyst_local_only"
+python -m citewise_corpus evaluate
+```
+
+The defaults target `http://localhost:8080`, issuer
+`http://localhost:8081/realms/citewise`, public client `citewise-cli`, and user
+`analyst`. The corpus has 46 synthetic documents and 60 expected findings. A
+prediction is a true positive only when `ruleCode` and the exact end-exclusive
+`start`/`end` span match one expected finding in the same document. The
+evaluator counts duplicates and wrong spans as false positives and missed
+expectations as false negatives; the report also includes the per-rule
+expected/predicted/TP/FP/FN counts (see [tools/corpus/README.md](tools/corpus/README.md)
+and [ADR 0009](docs/adr/0009-synthetic-corpus-evaluation.md)).
+
+| Rule code | Precision | Recall |
+| --- | ---: | ---: |
+| `AMOUNT_WORDS_MISMATCH` | 1.000 | 1.000 |
+| `INVALID_TAX_ID` | 1.000 | 1.000 |
+| `MISSING_REQUIRED_FIELD` | 1.000 | 1.000 |
+| `INVALID_DATE` | 1.000 | 1.000 |
+| `CITATION_NOT_FOUND` | 1.000 | 1.000 |
+| `CITATION_REPEALED` | 1.000 | 1.000 |
+| `CITATION_INCOMPLETE` | 1.000 | 1.000 |
+| `HEADER_INCONSISTENCY` | 1.000 | 1.000 |
+
+These values describe this deterministic synthetic-template corpus only. They
+are a regression benchmark, not production accuracy, a random sample, or a
+generalisation claim. Running the evaluator creates synthetic WEB reviews in
+the local database; it does not delete them.
+
 The build uses the versions pinned in
 [gradle/libs.versions.toml](gradle/libs.versions.toml):
 
@@ -635,6 +705,8 @@ The build uses the versions pinned in
 - Web: React 19.3.1, React DOM 19.3.1, React Router 7.18.8, oidc-client-ts 3.5.0,
   Vite 8.4.4, TypeScript 7.1.2, Vitest 5.1.2, jsdom 31.3.0, Testing Library
   React 16.3.3 and jest-dom 8.0.0. CI uses Node.js 24.
+- Corpus: Python 3.12.10 locally (CI uses Python 3.12), `pytest==9.2.0`,
+  `ruff==0.17.8`; runtime uses only the Python standard library.
 
 The application uses Spring Boot's dependency management for libraries it
 manages. `api-contract` declares only the Jakarta Validation API as an API
@@ -714,8 +786,8 @@ The normal build fails if the committed matrix is stale.
   [ADR 0007](docs/adr/0007-promotion-by-image-digest.md).
 - **Dependabot.** [.github/dependabot.yml](.github/dependabot.yml) covers Gradle
   (`/`), GitHub Actions (`/.github/workflows`), Docker (`/`), npm
-  (`/web/package.json`, the real web app), and pip
-  (`/tools/corpus/requirements.txt`, still a placeholder until Stage 9).
+  (`/web/package.json`, the React app), and pip
+  (`/tools/corpus/requirements.txt`, a real development-dependency file).
 
 To run a one-off promotion after reviewing the CI image digest:
 
@@ -747,12 +819,12 @@ docs/rules.md       deterministic rule and input-format reference
 docs/adr/           architecture decision records
 keycloak/           local realm export: two fictional users, public CLI/PKCE client, machine client
 web/                React 19 + TypeScript + Vite app, package-lock.json, Vitest tests (see web/README.md)
-tools/corpus/requirements.txt  Stage 9 corpus placeholder manifest (Dependabot pip target, no deps yet)
+tools/corpus/       Python 3.12 generator/evaluator package, tests, README, generated/ JSON, pinned dev deps
 server/src/main/resources/db/migration/  Flyway migrations and reference-data seed
 server/src/main/kotlin/.../{admin,batch,catalog,config,error,http,notifications,openapi,review,rules,security,web}/  application code
 gradle/             version catalog and wrapper
-.github/workflows/  ci.yml (build, web, contract, SHA-tagged image) and promote.yml (digest retag)
-.github/dependabot.yml  Gradle, Actions, Docker, npm, and the Stage 9 pip placeholder
+.github/workflows/  ci.yml (build, web, corpus, contract, SHA-tagged image) and promote.yml (digest retag)
+.github/dependabot.yml  Gradle, Actions, Docker, npm, and pip manifests
 ```
 
 Architecture decisions: [ADR 0001](docs/adr/0001-modular-monolith-with-contract-module.md)
@@ -771,6 +843,8 @@ subscriptions, trigger/visible semantics, and the e-mail outbox), and
 SHA and promote the same image digest through approval-gated environments).
 [ADR 0008](docs/adr/0008-web-finding-decisions.md) records the web finding
 decisions, offset highlighting, and OIDC PKCE flow.
+[ADR 0009](docs/adr/0009-synthetic-corpus-evaluation.md) records the synthetic
+corpus, exact-span matching, and the split between local measurement and CI.
 
 ## Configuration
 
@@ -793,6 +867,12 @@ The web app has its own Vite variables in [web/.env.example](web/.env.example):
 loads them at build/dev-server start from `web/.env.local` or the process
 environment. Defaults match the local realm (`citewise-cli`, PKCE `S256`,
 `http://localhost:5173/callback`) and same-origin `/api`.
+
+The corpus evaluator accepts `CITEWISE_CORPUS_PASSWORD` for the local
+password grant (or `--password`), or `CITEWISE_CORPUS_TOKEN`/`--token` to use an
+existing bearer token instead. Use `--base-url`, `--issuer`, `--client-id`,
+`--username`, `--documents`, and `--ground-truth` to override its local
+defaults; `--json-report PATH` writes the full per-rule result as JSON.
 
 Copy `.env.example` only if your tooling needs a local environment file. Never
 commit `.env`; it is ignored. Flyway and JPA validate the schema; Hibernate does
@@ -851,6 +931,12 @@ drive the worker, reconciler, and dispatcher deterministically.
 - **Vite dev proxy instead of cross-origin web delivery.** `/api` stays
   same-origin locally and no backend CORS is opened. The cost is that the web UI
   is not in Compose and has no production static host or TLS setup yet.
+- **Synthetic-template benchmark instead of a representative corpus.**
+  Deterministic templates and exact-span matching make the Stage 9 evaluator
+  reproducible, reviewable, and sensitive to missed or misplaced findings.
+  The cost is that its per-rule precision/recall describe only this synthetic
+  corpus: it is not a random sample, a real-client dataset, or evidence of
+  production accuracy.
 - **Build once, promote by digest.** Environment-specific builds are impossible
   by design; runtime configuration differs only through environment variables.
   Promotion depends on an approved GHCR retag and does not include a real
@@ -859,7 +945,7 @@ drive the worker, reconciler, and dispatcher deterministically.
   grant for curl, and Mailpit are intentionally local-only conveniences, not
   production security or deliverability.
 
-## Known limitations (Stage 8)
+## Known limitations (Stage 9)
 
 - The web workspace runs through the Vite development server (`cd web && npm
   run dev`) and is not a Compose service, a production static build, or a
@@ -876,6 +962,15 @@ drive the worker, reconciler, and dispatcher deterministically.
   and cannot reconstruct source text. There are no admin, BATCH, catalog, or
   subscription screens in this stage.
 
+- The corpus is a deterministic synthetic-template regression benchmark, not a
+  random or independent sample of real documents. The README's per-rule
+  precision/recall values describe only those 46 templates; they are not a
+  generalisation or production-accuracy claim. Rules, profiles, catalog data,
+  or templates can change the values, so re-run the documented command and
+  update the table when they do. CI checks the generator, corpus freshness,
+  lint, and unit tests; it does not call a live API. The evaluator has no
+  persisted metric history or threshold gate and leaves synthetic WEB reviews
+  in the local database.
 - Notification delivery is **at least once**. The dispatcher sends inside a
   row-locked transaction and marks the row `SENT` on success; a crash after SMTP
   accepted the message but before commit may resend it on the next pass. There
@@ -923,33 +1018,33 @@ drive the worker, reconciler, and dispatcher deterministically.
   promoted tag. The promote workflow proves digest propagation only. Compose
   builds the local image and does not automatically pull promoted tags. There
   is no image signing, SBOM/vulnerability gate, or provenance attestation.
-  The pip manifest is still an empty Stage 9 placeholder; npm is the real web
-  app.
 - The amount-in-words parser intentionally accepts a documented English subset.
   Unrecognized prose is ignored rather than reported as a mismatch.
-- No production traffic, benchmarks, users, or quality metrics are claimed.
-  Per-rule precision and recall will come only from the Stage 9 corpus
-  evaluator. Python is not needed until Stage 9; Node.js 24+ is needed only for
-  the web workspace.
+- No production traffic, users, or real-world quality claims are made. The
+  only quality metrics quoted here are the per-rule precision/recall measured
+  by the command above on the committed synthetic corpus. Python 3.12+ is
+  needed for the corpus tool; Node.js 24+ is needed for the web workspace.
 
 ## What I would do next
 
-1. **Stage 9 — Corpus evaluator:** Python synthetic corpus with ground truth,
-   per-rule precision/recall, pytest, ruff, and a CI job. Only those measured
-   numbers would be quoted, with the command.
-2. **Production hardening before a real deployment:** managed secret store/KMS
+All nine stages are delivered; these are post-brief improvements, not missing
+stage scope.
+
+1. **Production hardening before a real deployment:** managed secret store/KMS
    and key rotation, TLS and a reverse proxy, real SMTP with bounce handling,
    image signing/SBOM/scanning, rate limiting, audit/log retention, database
    backup and restore drills, and admin retry/pruning for failed notifications.
-3. **Web polish after feedback:** an undo/reopen decision path, bulk grouped
+2. **Web polish after feedback:** an undo/reopen decision path, bulk grouped
    actions, keyboard-first navigation, a browser-based e2e/accessibility pass
    against real Keycloak, and a static production web container with a proxy.
-4. **Operate the queues:** archive/prune idempotency claims, outbox rows, and
+3. **Operate the queues:** archive/prune idempotency claims, outbox rows, and
    reconciliation history; expose read-only job/reconciliation status; add
    tracing and alerts around old pending jobs and failed deliveries.
-5. **Grow only when measured:** run the Stage 9 corpus before changing rule
-   breadth, thresholds, or any claims in this README. Keep the optional broker
-   swap or Spring Boot migration branch out of scope unless requested.
+4. **Broaden evidence before changing rules or claims:** build an independent,
+   representative corpus and compare it with the deterministic synthetic
+   benchmark. Re-run the documented Stage 9 evaluate command whenever rules,
+   profiles, catalog data, or templates change. Keep the optional broker swap
+   or Spring Boot migration branch out of scope unless requested.
 
 ## Roadmap
 
@@ -972,5 +1067,6 @@ Each stage ends with a green build and a review stop.
   full README and ADRs.
 - [x] **Stage 8 — Web:** React + TypeScript (Vite), OIDC + PKCE, offset
   highlighting, grouping, ignore/apply actions, paginated history, Vitest.
-- [ ] **Stage 9 — Corpus tool:** Python 3.12 generator/evaluator with ground
-  truth, per-rule precision and recall, pytest and ruff.
+- [x] **Stage 9 — Corpus tool:** Python 3.12 generator/evaluator with 46
+  synthetic documents and ground truth, per-rule precision and recall, pytest,
+  ruff, and CI.
