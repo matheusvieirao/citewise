@@ -1,0 +1,649 @@
+{
+  "schemaVersion": 1,
+  "documents": [
+    {
+      "id": "clean-lease",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 12, §3, item II.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "clean-expense",
+      "request": {
+        "documentType": "EXPENSE_REPORT",
+        "text": "HEADER\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28\nDocument Date: 2026-02-20\nSubmitted By: Jordan Example\nExpense Category: Maintenance\nTotal Amount: $ 85.50 (eighty-five dollars and 50/100)\n\nBODY\nAn expense of $ 85.50 (eighty-five dollars and 50/100) was incurred for a fictional repair\nunder NHR Art. 5, §1, item I.\n\nSIGNATURES\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28",
+        "metadata": {
+          "propertyName": "Northwind Residences - Cedar Heights",
+          "reportingPeriod": {
+            "start": "2026-02-01",
+            "end": "2026-02-28"
+          }
+        }
+      }
+    },
+    {
+      "id": "clean-resident",
+      "request": {
+        "documentType": "RESIDENT_NOTICE",
+        "text": "HEADER\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31\nDocument Date: 2026-03-14\nRecipient: Jordan Example\nUnit: C-301\nNotice Type: Inspection Notice\n\nBODY\nThis fictional notice explains an inspection and refers to NHR Art. 30, §1.\n\nSIGNATURES\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Pine Terrace",
+          "reportingPeriod": {
+            "start": "2026-03-01",
+            "end": "2026-03-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "near-valid-cpf-lease",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 12, §3, item II.\nThe tenant's fictional CPF is 529.982.247-25 and it is valid.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "near-valid-cnpj-expense",
+      "request": {
+        "documentType": "EXPENSE_REPORT",
+        "text": "HEADER\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28\nDocument Date: 2026-02-20\nSubmitted By: Jordan Example\nExpense Category: Maintenance\nTotal Amount: $ 85.50 (eighty-five dollars and 50/100)\n\nBODY\nAn expense of $ 85.50 (eighty-five dollars and 50/100) was incurred for a fictional repair\nunder NHR Art. 5, §1, item I.\nThe vendor CNPJ 12.ABC.345/01DE-35 is fictional and valid.\n\nSIGNATURES\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28",
+        "metadata": {
+          "propertyName": "Northwind Residences - Cedar Heights",
+          "reportingPeriod": {
+            "start": "2026-02-01",
+            "end": "2026-02-28"
+          }
+        }
+      }
+    },
+    {
+      "id": "near-valid-date-resident",
+      "request": {
+        "documentType": "RESIDENT_NOTICE",
+        "text": "HEADER\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31\nDocument Date: 2026-03-14\nRecipient: Jordan Example\nUnit: C-301\nNotice Type: Inspection Notice\n\nBODY\nThis fictional notice explains an inspection and refers to NHR Art. 30, §1.\nA valid follow-up date is 15 March 2026.\n\nSIGNATURES\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Pine Terrace",
+          "reportingPeriod": {
+            "start": "2026-03-01",
+            "end": "2026-03-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-amount-lease-01",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 12, §3, item II.\nA separate line item is $ 1,250.00 (one thousand two hundred forty dollars and 00/100).\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-amount-expense-01",
+      "request": {
+        "documentType": "EXPENSE_REPORT",
+        "text": "HEADER\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28\nDocument Date: 2026-02-20\nSubmitted By: Jordan Example\nExpense Category: Maintenance\nTotal Amount: $ 85.50 (eighty-five dollars and 50/100)\n\nBODY\nAn expense of $ 85.50 (eighty-five dollars and 50/100) was incurred for a fictional repair\nunder NHR Art. 5, §1, item I.\nA separate line item is $ 85.50 (eighty-five dollars and 51/100).\n\nSIGNATURES\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28",
+        "metadata": {
+          "propertyName": "Northwind Residences - Cedar Heights",
+          "reportingPeriod": {
+            "start": "2026-02-01",
+            "end": "2026-02-28"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-amount-resident-01",
+      "request": {
+        "documentType": "RESIDENT_NOTICE",
+        "text": "HEADER\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31\nDocument Date: 2026-03-14\nRecipient: Jordan Example\nUnit: C-301\nNotice Type: Inspection Notice\n\nBODY\nThis fictional notice explains an inspection and refers to NHR Art. 30, §1.\nA separate line item is $ 12.34 (twelve dollars and 43/100).\n\nSIGNATURES\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Pine Terrace",
+          "reportingPeriod": {
+            "start": "2026-03-01",
+            "end": "2026-03-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-amount-lease-02",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 12, §3, item II.\nA separate line item is $ 100.00 (one hundred dollars and 01/100).\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-tax-lease-01",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 12, §3, item II.\nThe filing also cites CPF 529.982.247-24.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-tax-expense-01",
+      "request": {
+        "documentType": "EXPENSE_REPORT",
+        "text": "HEADER\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28\nDocument Date: 2026-02-20\nSubmitted By: Jordan Example\nExpense Category: Maintenance\nTotal Amount: $ 85.50 (eighty-five dollars and 50/100)\n\nBODY\nAn expense of $ 85.50 (eighty-five dollars and 50/100) was incurred for a fictional repair\nunder NHR Art. 5, §1, item I.\nThe filing also cites CNPJ 11.222.333/0001-80.\n\nSIGNATURES\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28",
+        "metadata": {
+          "propertyName": "Northwind Residences - Cedar Heights",
+          "reportingPeriod": {
+            "start": "2026-02-01",
+            "end": "2026-02-28"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-tax-resident-01",
+      "request": {
+        "documentType": "RESIDENT_NOTICE",
+        "text": "HEADER\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31\nDocument Date: 2026-03-14\nRecipient: Jordan Example\nUnit: C-301\nNotice Type: Inspection Notice\n\nBODY\nThis fictional notice explains an inspection and refers to NHR Art. 30, §1.\nThe filing also cites CNPJ 12.ABC.345/01DE-36.\n\nSIGNATURES\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Pine Terrace",
+          "reportingPeriod": {
+            "start": "2026-03-01",
+            "end": "2026-03-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-tax-lease-02",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 12, §3, item II.\nThe filing also cites CNPJ 11.111.111/1111-11.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-missing-lease-tenant",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 12, §3, item II.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-missing-expense-submitter",
+      "request": {
+        "documentType": "EXPENSE_REPORT",
+        "text": "HEADER\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28\nDocument Date: 2026-02-20\nExpense Category: Maintenance\nTotal Amount: $ 85.50 (eighty-five dollars and 50/100)\n\nBODY\nAn expense of $ 85.50 (eighty-five dollars and 50/100) was incurred for a fictional repair\nunder NHR Art. 5, §1, item I.\n\nSIGNATURES\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28",
+        "metadata": {
+          "propertyName": "Northwind Residences - Cedar Heights",
+          "reportingPeriod": {
+            "start": "2026-02-01",
+            "end": "2026-02-28"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-missing-resident-notice-type",
+      "request": {
+        "documentType": "RESIDENT_NOTICE",
+        "text": "HEADER\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31\nDocument Date: 2026-03-14\nRecipient: Jordan Example\nUnit: C-301\n\nBODY\nThis fictional notice explains an inspection and refers to NHR Art. 30, §1.\n\nSIGNATURES\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Pine Terrace",
+          "reportingPeriod": {
+            "start": "2026-03-01",
+            "end": "2026-03-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-missing-expense-category",
+      "request": {
+        "documentType": "EXPENSE_REPORT",
+        "text": "HEADER\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28\nDocument Date: 2026-02-20\nSubmitted By: Jordan Example\nTotal Amount: $ 85.50 (eighty-five dollars and 50/100)\n\nBODY\nAn expense of $ 85.50 (eighty-five dollars and 50/100) was incurred for a fictional repair\nunder NHR Art. 5, §1, item I.\n\nSIGNATURES\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28",
+        "metadata": {
+          "propertyName": "Northwind Residences - Cedar Heights",
+          "reportingPeriod": {
+            "start": "2026-02-01",
+            "end": "2026-02-28"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-date-lease-impossible",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 12, §3, item II.\nA follow-up date is 2026-02-30.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-date-expense-outside",
+      "request": {
+        "documentType": "EXPENSE_REPORT",
+        "text": "HEADER\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28\nDocument Date: 2026-02-20\nSubmitted By: Jordan Example\nExpense Category: Maintenance\nTotal Amount: $ 85.50 (eighty-five dollars and 50/100)\n\nBODY\nAn expense of $ 85.50 (eighty-five dollars and 50/100) was incurred for a fictional repair\nunder NHR Art. 5, §1, item I.\nA follow-up date is 2026-03-15.\n\nSIGNATURES\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28",
+        "metadata": {
+          "propertyName": "Northwind Residences - Cedar Heights",
+          "reportingPeriod": {
+            "start": "2026-02-01",
+            "end": "2026-02-28"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-date-resident-outside",
+      "request": {
+        "documentType": "RESIDENT_NOTICE",
+        "text": "HEADER\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31\nDocument Date: 2026-03-14\nRecipient: Jordan Example\nUnit: C-301\nNotice Type: Inspection Notice\n\nBODY\nThis fictional notice explains an inspection and refers to NHR Art. 30, §1.\nA follow-up date is 2026-04-01.\n\nSIGNATURES\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Pine Terrace",
+          "reportingPeriod": {
+            "start": "2026-03-01",
+            "end": "2026-03-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-date-lease-words",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 12, §3, item II.\nA follow-up date is 29 February 2026.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-citation-not-found-lease-01",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 99, §2, item IV.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-citation-not-found-expense-01",
+      "request": {
+        "documentType": "EXPENSE_REPORT",
+        "text": "HEADER\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28\nDocument Date: 2026-02-20\nSubmitted By: Jordan Example\nExpense Category: Maintenance\nTotal Amount: $ 85.50 (eighty-five dollars and 50/100)\n\nBODY\nAn expense of $ 85.50 (eighty-five dollars and 50/100) was incurred for a fictional repair\nunder NHR Art. 77, §1, item I.\n\nSIGNATURES\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28",
+        "metadata": {
+          "propertyName": "Northwind Residences - Cedar Heights",
+          "reportingPeriod": {
+            "start": "2026-02-01",
+            "end": "2026-02-28"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-citation-not-found-resident-01",
+      "request": {
+        "documentType": "RESIDENT_NOTICE",
+        "text": "HEADER\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31\nDocument Date: 2026-03-14\nRecipient: Jordan Example\nUnit: C-301\nNotice Type: Inspection Notice\n\nBODY\nThis fictional notice explains an inspection and refers to NHR Art. 88, §1, item I.\n\nSIGNATURES\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Pine Terrace",
+          "reportingPeriod": {
+            "start": "2026-03-01",
+            "end": "2026-03-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-citation-not-found-lease-02",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 55, §3, item II.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-citation-repealed-lease-01",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 22, §3, item II.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-citation-repealed-expense-01",
+      "request": {
+        "documentType": "EXPENSE_REPORT",
+        "text": "HEADER\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28\nDocument Date: 2026-02-20\nSubmitted By: Jordan Example\nExpense Category: Maintenance\nTotal Amount: $ 85.50 (eighty-five dollars and 50/100)\n\nBODY\nAn expense of $ 85.50 (eighty-five dollars and 50/100) was incurred for a fictional repair\nunder NHR Art. 13, §2, item IV.\n\nSIGNATURES\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28",
+        "metadata": {
+          "propertyName": "Northwind Residences - Cedar Heights",
+          "reportingPeriod": {
+            "start": "2026-02-01",
+            "end": "2026-02-28"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-citation-repealed-resident-01",
+      "request": {
+        "documentType": "RESIDENT_NOTICE",
+        "text": "HEADER\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31\nDocument Date: 2026-03-14\nRecipient: Jordan Example\nUnit: C-301\nNotice Type: Inspection Notice\n\nBODY\nThis fictional notice explains an inspection and refers to NHR Art. 15, §4, item II.\n\nSIGNATURES\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Pine Terrace",
+          "reportingPeriod": {
+            "start": "2026-03-01",
+            "end": "2026-03-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-citation-repealed-lease-02",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 41, §2, item II.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-citation-incomplete-lease-01",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by §3, item II.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-citation-incomplete-expense-01",
+      "request": {
+        "documentType": "EXPENSE_REPORT",
+        "text": "HEADER\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28\nDocument Date: 2026-02-20\nSubmitted By: Jordan Example\nExpense Category: Maintenance\nTotal Amount: $ 85.50 (eighty-five dollars and 50/100)\n\nBODY\nAn expense of $ 85.50 (eighty-five dollars and 50/100) was incurred for a fictional repair\nunder §3.\n\nSIGNATURES\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28",
+        "metadata": {
+          "propertyName": "Northwind Residences - Cedar Heights",
+          "reportingPeriod": {
+            "start": "2026-02-01",
+            "end": "2026-02-28"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-citation-incomplete-resident-01",
+      "request": {
+        "documentType": "RESIDENT_NOTICE",
+        "text": "HEADER\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31\nDocument Date: 2026-03-14\nRecipient: Jordan Example\nUnit: C-301\nNotice Type: Inspection Notice\n\nBODY\nThis fictional notice explains an inspection and refers to NHR Art. 12, §3.\n\nSIGNATURES\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Pine Terrace",
+          "reportingPeriod": {
+            "start": "2026-03-01",
+            "end": "2026-03-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-citation-incomplete-lease-02",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by §3, item I.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-header-lease-property",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 12, §3, item II.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court - Annex B",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-header-expense-period",
+      "request": {
+        "documentType": "EXPENSE_REPORT",
+        "text": "HEADER\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28\nDocument Date: 2026-02-20\nSubmitted By: Jordan Example\nExpense Category: Maintenance\nTotal Amount: $ 85.50 (eighty-five dollars and 50/100)\n\nBODY\nAn expense of $ 85.50 (eighty-five dollars and 50/100) was incurred for a fictional repair\nunder NHR Art. 5, §1, item I.\n\nSIGNATURES\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28",
+        "metadata": {
+          "propertyName": "Northwind Residences - Cedar Heights",
+          "reportingPeriod": {
+            "start": "2026-12-01",
+            "end": "2026-12-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-header-resident-property",
+      "request": {
+        "documentType": "RESIDENT_NOTICE",
+        "text": "HEADER\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31\nDocument Date: 2026-03-14\nRecipient: Jordan Example\nUnit: C-301\nNotice Type: Inspection Notice\n\nBODY\nThis fictional notice explains an inspection and refers to NHR Art. 30, §1.\n\nSIGNATURES\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Pine Terrace - Annex B",
+          "reportingPeriod": {
+            "start": "2026-03-01",
+            "end": "2026-03-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "single-header-lease-both",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 12, §3, item II.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court - Annex B",
+          "reportingPeriod": {
+            "start": "2026-12-01",
+            "end": "2026-12-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "multi-lease-01",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 99, §2, item IV.\nThe filing also cites CPF 123.456.789-00.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court - Annex B",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "multi-expense-01",
+      "request": {
+        "documentType": "EXPENSE_REPORT",
+        "text": "HEADER\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28\nDocument Date: 2026-02-20\nSubmitted By: Jordan Example\nTotal Amount: $ 85.50 (eighty-five dollars and 50/100)\n\nBODY\nAn expense of $ 85.50 (eighty-five dollars and 50/100) was incurred for a fictional repair\nunder NHR Art. 5, §1, item I.\nA separate line item is $ 85.50 (eighty-five dollars and 51/100).\nA follow-up date is 2026-03-15.\n\nSIGNATURES\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28",
+        "metadata": {
+          "propertyName": "Northwind Residences - Cedar Heights",
+          "reportingPeriod": {
+            "start": "2026-02-01",
+            "end": "2026-02-28"
+          }
+        }
+      }
+    },
+    {
+      "id": "multi-resident-01",
+      "request": {
+        "documentType": "RESIDENT_NOTICE",
+        "text": "HEADER\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31\nDocument Date: 2026-03-14\nRecipient: Jordan Example\nUnit: C-301\nNotice Type: Inspection Notice\n\nBODY\nThis fictional notice explains an inspection and refers to NHR Art. 22, §3, item II.\nThe filing also cites CPF 111.111.111-11.\n\nSIGNATURES\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Pine Terrace",
+          "reportingPeriod": {
+            "start": "2026-12-01",
+            "end": "2026-12-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "multi-lease-02",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nUnit: B-204\nEffective Date: 2026-01-20\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by §3, item II.\nA follow-up date is 2026-02-30.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "multi-expense-02",
+      "request": {
+        "documentType": "EXPENSE_REPORT",
+        "text": "HEADER\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28\nDocument Date: 2026-02-20\nSubmitted By: Jordan Example\nExpense Category: Maintenance\nTotal Amount: $ 85.50 (eighty-five dollars and 50/100)\n\nBODY\nAn expense of $ 85.50 (eighty-five dollars and 50/100) was incurred for a fictional repair\nunder NHR Art. 77, §1, item I.\nA separate line item is $ 12.34 (twelve dollars and 43/100).\n\nSIGNATURES\nProperty: Northwind Residences - Cedar Heights\nReporting Period: 2026-02-01 to 2026-02-28",
+        "metadata": {
+          "propertyName": "Northwind Residences - Cedar Heights - Annex B",
+          "reportingPeriod": {
+            "start": "2026-12-01",
+            "end": "2026-12-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "multi-resident-02",
+      "request": {
+        "documentType": "RESIDENT_NOTICE",
+        "text": "HEADER\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31\nDocument Date: 2026-03-14\nRecipient: Jordan Example\nUnit: C-301\n\nBODY\nThis fictional notice explains an inspection and refers to §3.\nA follow-up date is 2026-02-30.\n\nSIGNATURES\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Pine Terrace",
+          "reportingPeriod": {
+            "start": "2026-03-01",
+            "end": "2026-03-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "multi-lease-03",
+      "request": {
+        "documentType": "LEASE_AMENDMENT",
+        "text": "HEADER\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31\nDocument Date: 2026-01-15\nTenant: Jordan Example\nUnit: B-204\n\nBODY\nThe monthly rent is $ 1,250.00 (one thousand two hundred fifty dollars and 00/100).\nThis fictional amendment is governed by NHR Art. 22, §3, item II.\nA separate line item is $ 1,250.00 (one thousand two hundred forty dollars and 00/100).\nA follow-up date is 2026-04-15.\n\nSIGNATURES\nProperty: Northwind Residences - Maple Court\nReporting Period: 2026-01-01 to 2026-01-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Maple Court",
+          "reportingPeriod": {
+            "start": "2026-01-01",
+            "end": "2026-01-31"
+          }
+        }
+      }
+    },
+    {
+      "id": "multi-resident-03",
+      "request": {
+        "documentType": "RESIDENT_NOTICE",
+        "text": "HEADER\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31\nDocument Date: 2026-03-14\nRecipient: Jordan Example\nUnit: C-301\nNotice Type: Inspection Notice\n\nBODY\nThis fictional notice explains an inspection and refers to NHR Art. 88, §1, item I.\nA separate line item is $ 12.34 (twelve dollars and 43/100).\nA follow-up date is 2026-04-01.\n\nSIGNATURES\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31",
+        "metadata": {
+          "propertyName": "Northwind Residences - Pine Terrace - Annex B",
+          "reportingPeriod": {
+            "start": "2026-03-01",
+            "end": "2026-03-31"
+          }
+        }
+      }
+    }
+  ]
+}

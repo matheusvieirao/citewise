@@ -1,0 +1,529 @@
+{
+  "schemaVersion": 1,
+  "documents": [
+    {
+      "id": "clean-lease",
+      "expectedFindings": []
+    },
+    {
+      "id": "clean-expense",
+      "expectedFindings": []
+    },
+    {
+      "id": "clean-resident",
+      "expectedFindings": []
+    },
+    {
+      "id": "near-valid-cpf-lease",
+      "expectedFindings": []
+    },
+    {
+      "id": "near-valid-cnpj-expense",
+      "expectedFindings": []
+    },
+    {
+      "id": "near-valid-date-resident",
+      "expectedFindings": []
+    },
+    {
+      "id": "single-amount-lease-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "AMOUNT_WORDS_MISMATCH",
+          "start": 363,
+          "end": 425
+        }
+      ]
+    },
+    {
+      "id": "single-amount-expense-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "AMOUNT_WORDS_MISMATCH",
+          "start": 388,
+          "end": 428
+        }
+      ]
+    },
+    {
+      "id": "single-amount-resident-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "AMOUNT_WORDS_MISMATCH",
+          "start": 297,
+          "end": 332
+        }
+      ]
+    },
+    {
+      "id": "single-amount-lease-02",
+      "expectedFindings": [
+        {
+          "ruleCode": "AMOUNT_WORDS_MISMATCH",
+          "start": 363,
+          "end": 404
+        }
+      ]
+    },
+    {
+      "id": "single-tax-lease-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "INVALID_TAX_ID",
+          "start": 365,
+          "end": 379
+        }
+      ]
+    },
+    {
+      "id": "single-tax-expense-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "INVALID_TAX_ID",
+          "start": 391,
+          "end": 409
+        }
+      ]
+    },
+    {
+      "id": "single-tax-resident-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "INVALID_TAX_ID",
+          "start": 300,
+          "end": 318
+        }
+      ]
+    },
+    {
+      "id": "single-tax-lease-02",
+      "expectedFindings": [
+        {
+          "ruleCode": "INVALID_TAX_ID",
+          "start": 366,
+          "end": 384
+        }
+      ]
+    },
+    {
+      "id": "single-missing-lease-tenant",
+      "expectedFindings": [
+        {
+          "ruleCode": "MISSING_REQUIRED_FIELD",
+          "start": 161,
+          "end": 161
+        }
+      ]
+    },
+    {
+      "id": "single-missing-expense-submitter",
+      "expectedFindings": [
+        {
+          "ruleCode": "MISSING_REQUIRED_FIELD",
+          "start": 209,
+          "end": 209
+        }
+      ]
+    },
+    {
+      "id": "single-missing-resident-notice-type",
+      "expectedFindings": [
+        {
+          "ruleCode": "MISSING_REQUIRED_FIELD",
+          "start": 161,
+          "end": 161
+        }
+      ]
+    },
+    {
+      "id": "single-missing-expense-category",
+      "expectedFindings": [
+        {
+          "ruleCode": "MISSING_REQUIRED_FIELD",
+          "start": 208,
+          "end": 208
+        }
+      ]
+    },
+    {
+      "id": "single-date-lease-impossible",
+      "expectedFindings": [
+        {
+          "ruleCode": "INVALID_DATE",
+          "start": 359,
+          "end": 369
+        }
+      ]
+    },
+    {
+      "id": "single-date-expense-outside",
+      "expectedFindings": [
+        {
+          "ruleCode": "INVALID_DATE",
+          "start": 384,
+          "end": 394
+        }
+      ]
+    },
+    {
+      "id": "single-date-resident-outside",
+      "expectedFindings": [
+        {
+          "ruleCode": "INVALID_DATE",
+          "start": 293,
+          "end": 303
+        }
+      ]
+    },
+    {
+      "id": "single-date-lease-words",
+      "expectedFindings": [
+        {
+          "ruleCode": "INVALID_DATE",
+          "start": 359,
+          "end": 375
+        }
+      ]
+    },
+    {
+      "id": "single-citation-not-found-lease-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "CITATION_NOT_FOUND",
+          "start": 313,
+          "end": 337
+        }
+      ]
+    },
+    {
+      "id": "single-citation-not-found-expense-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "CITATION_NOT_FOUND",
+          "start": 340,
+          "end": 363
+        }
+      ]
+    },
+    {
+      "id": "single-citation-not-found-resident-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "CITATION_NOT_FOUND",
+          "start": 256,
+          "end": 279
+        }
+      ]
+    },
+    {
+      "id": "single-citation-not-found-lease-02",
+      "expectedFindings": [
+        {
+          "ruleCode": "CITATION_NOT_FOUND",
+          "start": 313,
+          "end": 337
+        }
+      ]
+    },
+    {
+      "id": "single-citation-repealed-lease-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "CITATION_REPEALED",
+          "start": 313,
+          "end": 337
+        }
+      ]
+    },
+    {
+      "id": "single-citation-repealed-expense-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "CITATION_REPEALED",
+          "start": 340,
+          "end": 364
+        }
+      ]
+    },
+    {
+      "id": "single-citation-repealed-resident-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "CITATION_REPEALED",
+          "start": 256,
+          "end": 280
+        }
+      ]
+    },
+    {
+      "id": "single-citation-repealed-lease-02",
+      "expectedFindings": [
+        {
+          "ruleCode": "CITATION_REPEALED",
+          "start": 313,
+          "end": 337
+        }
+      ]
+    },
+    {
+      "id": "single-citation-incomplete-lease-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "CITATION_INCOMPLETE",
+          "start": 313,
+          "end": 324
+        }
+      ]
+    },
+    {
+      "id": "single-citation-incomplete-expense-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "CITATION_INCOMPLETE",
+          "start": 340,
+          "end": 342
+        }
+      ]
+    },
+    {
+      "id": "single-citation-incomplete-resident-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "CITATION_INCOMPLETE",
+          "start": 256,
+          "end": 271
+        }
+      ]
+    },
+    {
+      "id": "single-citation-incomplete-lease-02",
+      "expectedFindings": [
+        {
+          "ruleCode": "CITATION_INCOMPLETE",
+          "start": 313,
+          "end": 323
+        }
+      ]
+    },
+    {
+      "id": "single-header-lease-property",
+      "expectedFindings": [
+        {
+          "ruleCode": "HEADER_INCONSISTENCY",
+          "start": 17,
+          "end": 51
+        }
+      ]
+    },
+    {
+      "id": "single-header-expense-period",
+      "expectedFindings": [
+        {
+          "ruleCode": "HEADER_INCONSISTENCY",
+          "start": 72,
+          "end": 96
+        }
+      ]
+    },
+    {
+      "id": "single-header-resident-property",
+      "expectedFindings": [
+        {
+          "ruleCode": "HEADER_INCONSISTENCY",
+          "start": 17,
+          "end": 52
+        }
+      ]
+    },
+    {
+      "id": "single-header-lease-both",
+      "expectedFindings": [
+        {
+          "ruleCode": "HEADER_INCONSISTENCY",
+          "start": 17,
+          "end": 51
+        },
+        {
+          "ruleCode": "HEADER_INCONSISTENCY",
+          "start": 70,
+          "end": 94
+        }
+      ]
+    },
+    {
+      "id": "multi-lease-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "HEADER_INCONSISTENCY",
+          "start": 17,
+          "end": 51
+        },
+        {
+          "ruleCode": "CITATION_NOT_FOUND",
+          "start": 313,
+          "end": 337
+        },
+        {
+          "ruleCode": "INVALID_TAX_ID",
+          "start": 365,
+          "end": 379
+        }
+      ]
+    },
+    {
+      "id": "multi-expense-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "MISSING_REQUIRED_FIELD",
+          "start": 208,
+          "end": 208
+        },
+        {
+          "ruleCode": "AMOUNT_WORDS_MISMATCH",
+          "start": 358,
+          "end": 398
+        },
+        {
+          "ruleCode": "INVALID_DATE",
+          "start": 420,
+          "end": 430
+        }
+      ]
+    },
+    {
+      "id": "multi-resident-01",
+      "expectedFindings": [
+        {
+          "ruleCode": "HEADER_INCONSISTENCY",
+          "start": 71,
+          "end": 95
+        },
+        {
+          "ruleCode": "CITATION_REPEALED",
+          "start": 256,
+          "end": 280
+        },
+        {
+          "ruleCode": "INVALID_TAX_ID",
+          "start": 308,
+          "end": 322
+        }
+      ]
+    },
+    {
+      "id": "multi-lease-02",
+      "expectedFindings": [
+        {
+          "ruleCode": "MISSING_REQUIRED_FIELD",
+          "start": 161,
+          "end": 161
+        },
+        {
+          "ruleCode": "CITATION_INCOMPLETE",
+          "start": 290,
+          "end": 301
+        },
+        {
+          "ruleCode": "INVALID_DATE",
+          "start": 323,
+          "end": 333
+        }
+      ]
+    },
+    {
+      "id": "multi-expense-02",
+      "expectedFindings": [
+        {
+          "ruleCode": "HEADER_INCONSISTENCY",
+          "start": 17,
+          "end": 53
+        },
+        {
+          "ruleCode": "HEADER_INCONSISTENCY",
+          "start": 72,
+          "end": 96
+        },
+        {
+          "ruleCode": "CITATION_NOT_FOUND",
+          "start": 340,
+          "end": 363
+        },
+        {
+          "ruleCode": "AMOUNT_WORDS_MISMATCH",
+          "start": 389,
+          "end": 424
+        }
+      ]
+    },
+    {
+      "id": "multi-resident-02",
+      "expectedFindings": [
+        {
+          "ruleCode": "MISSING_REQUIRED_FIELD",
+          "start": 161,
+          "end": 161
+        },
+        {
+          "ruleCode": "CITATION_INCOMPLETE",
+          "start": 225,
+          "end": 227
+        },
+        {
+          "ruleCode": "INVALID_DATE",
+          "start": 249,
+          "end": 259
+        }
+      ]
+    },
+    {
+      "id": "multi-lease-03",
+      "expectedFindings": [
+        {
+          "ruleCode": "MISSING_REQUIRED_FIELD",
+          "start": 157,
+          "end": 157
+        },
+        {
+          "ruleCode": "CITATION_REPEALED",
+          "start": 286,
+          "end": 310
+        },
+        {
+          "ruleCode": "AMOUNT_WORDS_MISMATCH",
+          "start": 336,
+          "end": 398
+        },
+        {
+          "ruleCode": "INVALID_DATE",
+          "start": 420,
+          "end": 430
+        }
+      ]
+    },
+    {
+      "id": "multi-resident-03",
+      "expectedFindings": [
+        {
+          "ruleCode": "HEADER_INCONSISTENCY",
+          "start": 17,
+          "end": 52
+        },
+        {
+          "ruleCode": "CITATION_NOT_FOUND",
+          "start": 256,
+          "end": 279
+        },
+        {
+          "ruleCode": "AMOUNT_WORDS_MISMATCH",
+          "start": 305,
+          "end": 340
+        },
+        {
+          "ruleCode": "INVALID_DATE",
+          "start": 362,
+          "end": 372
+        }
+      ]
+    }
+  ]
+}
