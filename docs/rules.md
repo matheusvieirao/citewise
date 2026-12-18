@@ -231,6 +231,26 @@ the row becomes `FAILED`. Delivery is at least once. Recipient groups and
 subscriptions are managed only by `ADMIN` under `/api/v1/admin/**`; the digest
 dispatcher has no admin inspection endpoint.
 
+## Finding decisions from the web workspace
+
+The React workspace highlights findings by their stored end-exclusive offsets,
+groups similar findings by rule code, and shows the same suggestion strings
+returned by the rules. Persisted findings carry `resolution` (`OPEN`, `IGNORED`,
+or `APPLIED`), `resolvedAt`, `resolvedBy` (the JWT subject), and
+`appliedSuggestion`. `POST /api/v1/documents/{documentId}/findings/{findingId}/ignore`
+records an ignored finding. `POST .../apply` with a zero-based `suggestionIndex`
+records the exact suggestion text. Repeating the same decision is idempotent; a
+different or conflicting decision returns `409 RESOURCE_CONFLICT`. There is no
+undo/reopen endpoint in this stage.
+
+Only citation suggestions (`CITATION_NOT_FOUND`, `CITATION_REPEALED`,
+`CITATION_INCOMPLETE`) are literal replacement strings. The web UI offers
+**Apply suggestion** only for those; it replaces the finding span in the
+`localhost:5173` browser draft, clears the old snapshot, and asks for a fresh
+analysis. Other rule suggestions are advisory. The server never receives or
+stores text for this WEB flow. Decisions are audit records and do not retract
+notifications already queued or sent.
+
 ## Excerpts and privacy
 
 The engine derives each excerpt from the finding's source span, collapses
@@ -246,13 +266,14 @@ analysis, discard, or expiry. E-mail digest bodies contain only the group-visibl
 findings with their masked excerpts and never the raw source. Re-analysing a
 document requires submitting its text again.
 
-## Current boundaries (Stage 6)
+## Current boundaries (Stage 8)
 
-The synchronous `WEB` review, asynchronous `BATCH` processing, and e-mail
-notification digests to Mailpit exist. PostgreSQL persists review metadata,
-findings, jobs, idempotency claims, dead letters, reconciliation records,
-profiles, recipient groups, subscriptions, e-mail outbox rows, and the NHR
-catalog; bearer authentication enforces the ADMIN/ANALYST roles and machine
-scope. There is no application container, real SMTP delivery, or real deployment
-yet. Those capabilities belong to the following stages in the
-[README](../README.md#roadmap).
+The synchronous `WEB` review (with its React/Vite workspace, OIDC PKCE login,
+offset highlighting, grouping, decisions, and paginated history), asynchronous
+`BATCH` processing, and e-mail notification digests to Mailpit exist.
+PostgreSQL persists review metadata, findings, decisions, jobs, idempotency
+claims, dead letters, reconciliation records, profiles, recipient groups,
+subscriptions, e-mail outbox rows, and the NHR catalog; bearer authentication
+enforces the ADMIN/ANALYST roles and machine scope. The web UI is not yet a
+Compose service. There is no real SMTP delivery or real deployment yet; the
+Stage 9 corpus evaluator remains. See the [README](../README.md#roadmap).

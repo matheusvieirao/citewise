@@ -9,12 +9,13 @@ them against a fictional internal rulebook, the Northwind House Rules (NHR),
 and returns traceable findings with severity, character offsets, masked excerpts,
 and suggestions.
 
-> **Project status: Stage 7 of 9 complete — delivery.** All seven backend
-> stages are implemented: a Spring Boot modular monolith in a non-root container,
-> a four-service Docker Compose stack, a CI-built commit-SHA image, and a
-> manual approval-gated workflow that re-tags the same image digest for staging
-> and production. No real deployment exists. Phase 2 (Stages 8–9) awaits the
-> owner's approval. See [Roadmap](#roadmap).
+> **Project status: Stage 8 of 9 complete — web workspace.** The React +
+> TypeScript + Vite workspace signs in with Keycloak OIDC Authorization Code +
+> PKCE, turns pasted text into offset-highlighted findings, groups similar
+> findings by rule code, records ignore/apply decisions, and paginates review
+> history. All seven backend stages remain delivered; only the Stage 9 corpus
+> tool awaits approval. There is still no real deployment. See
+> [Roadmap](#roadmap).
 
 All names, documents, identifiers, and examples are fictional. Nothing here is
 connected to a real employer, client, law, or personal data.
@@ -30,12 +31,20 @@ connected to a real employer, client, law, or personal data.
   review's metadata, source SHA-256, findings, and suggestions. The synchronous
   `WEB` path keeps source text only in memory; the durable `BATCH` path is
   described below.
+- **Web review workspace.** The [web/](web/) React 19 + TypeScript 7 + Vite 8
+  single-page app signs in through Keycloak with OIDC Authorization Code + PKCE.
+  It submits pasted text to the analyst API, highlights findings by
+  end-exclusive offsets, groups similar findings by rule code, lets the analyst
+  apply a citation suggestion to the draft or ignore a finding with a recorded
+  audit trail, and paginates history. Vite proxies `/api` to the backend in local
+  development. See [web/README.md](web/README.md) and
+  [ADR 0008](docs/adr/0008-web-finding-decisions.md).
 - Eight finding codes covering the seven rule families: amount in words,
   CPF/CNPJ check digits (including alphanumeric CNPJ), required type-specific
   fields, impossible or out-of-period dates, missing/repealed/incomplete NHR
   citations, and HEADER inconsistency. Details and accepted input formats are
   in [docs/rules.md](docs/rules.md).
-- **PostgreSQL 16 + Flyway + JPA/Hibernate.** Four SQL migrations create the
+- **PostgreSQL 16 + Flyway + JPA/Hibernate.** Five SQL migrations create the
   schema and seed the fictional NHR catalog plus six analysis profiles (one per
   document type and channel). Profiles are data: they choose which rules run
   and may override severities. `startup` validates the schema; it never
@@ -113,6 +122,14 @@ connected to a real employer, client, law, or personal data.
 - Findings carry character offsets into the original text, severity, messages,
   suggestions, and a whitespace-normalized excerpt capped at 120 characters.
   Tax IDs and known person-name field values are masked from excerpts.
+- **Finding decisions.** Findings carry `id`, `resolution` (`OPEN`, `IGNORED`,
+  `APPLIED`), and nullable `resolvedAt`, `resolvedBy` (JWT subject), and
+  `appliedSuggestion` fields. `POST .../findings/{findingId}/ignore` records an
+  ignored finding; `POST .../apply` records the exact chosen suggestion. The
+  actions are one-way, idempotent for the same decision, conflict (`409`) with a
+  different decision, and audit who/when. They do not change already-sent
+  notifications. The UI applies only citation-span replacements to the browser
+  draft; other suggestion text is advisory.
 - RFC 9457 Problem Details for validation failures, malformed JSON, unsupported
   media types, unsupported methods, oversized requests, authentication (401,
   with a `WWW-Authenticate: Bearer` challenge), authorization (403), missing
@@ -129,13 +146,14 @@ connected to a real employer, client, law, or personal data.
   (UID/GID `10001`) with a Docker `HEALTHCHECK` against `/actuator/health`.
   `docker compose up -d --build --wait` starts **app, PostgreSQL, Keycloak, and
   Mailpit** with health-gated dependencies.
-- **Image delivery by digest.** `ci.yml` builds the container only after tests
-  and the contract check pass, tags it
+- **Image delivery by digest.** `ci.yml` builds the container only after backend
+  tests, the contract check, and the web test/build job pass, tags it
   `ghcr.io/matheusvieirao/citewise:sha-<commit>`, and publishes its digest in
   the run summary. The manual `promote.yml` workflow runs behind GitHub
   Environments with required reviewers and only re-tags that same digest as
   `:staging` or `:production`; it never rebuilds and never deploys. Dependabot
-  covers Gradle, Actions, Docker, and the Phase 2 npm/pip directories. See
+  covers Gradle, Actions, Docker, and npm for the real web app, plus the pip
+  placeholder for Stage 9. See
   [Delivery and promotion](#delivery-and-promotion) and
   [ADR 0007](docs/adr/0007-promotion-by-image-digest.md).
 - **Fail-fast startup.** Required datasource and security configuration is
@@ -150,10 +168,13 @@ connected to a real employer, client, law, or personal data.
 - Unit, MVC, architecture, OpenAPI, Flyway, persistence, admin, security,
   deny-by-default, logging, privacy, batch crypto, idempotency, worker
   concurrency, dead-letter, reconciliation, subscription administration,
-  trigger/visible matrix, digest outbox, and SMTP retry tests, including
-  PostgreSQL via Testcontainers; the security tests use Spring Security's mock
-  JWT support and need no running IdP. JaCoCo reports; GitHub Actions for
-  build/test/coverage and an `oasdiff` compatibility check against the base
+  trigger/visible matrix, digest outbox, SMTP retry, and finding-decision tests,
+  including PostgreSQL via Testcontainers; the security tests use Spring
+  Security's mock JWT support and need no running IdP. `web/` adds Vitest +
+  Testing Library coverage for offsets, overlapping findings, grouping, API
+  `401`/`403` handling, apply/ignore flows, stale drafts, and pagination.
+  JaCoCo reports; GitHub Actions runs backend tests/coverage, web tests/build,
+  the image pipeline, and an `oasdiff` compatibility check against the base
   branch.
 
 ## Architecture
@@ -164,14 +185,18 @@ PostgreSQL. The same deterministic parser and rule engine serve the synchronous
 the notification outbox all live in the same database. There is no message
 broker: `document_jobs` and `notification_outbox` are durable queues claimed
 with `FOR UPDATE SKIP LOCKED`. Keycloak supplies RS256 JWTs and Mailpit is the
-local fake SMTP server. See the [ADRs](docs/adr/) for the decisions behind the
+local fake SMTP server. The React workspace is a separate Vite app that signs in
+through Keycloak (Authorization Code + PKCE) and calls the same analyst API
+with its bearer token. See the [ADRs](docs/adr/) for the decisions behind the
 boundaries.
 
 ```mermaid
 flowchart LR
     user["ANALYST / ADMIN"] -->|"bearer JWT"| api["Citewise app :8080"]
+    browser["React web UI :5173"] -->|"OIDC code + PKCE"| kc["Keycloak :8081"]
+    browser -->|"bearer JWT via /api proxy"| api
     batch["citewise-batch"] -->|"scope documents:submit"| api
-    api -->|"issuer + JWKS"| kc["Keycloak :8081"]
+    api -->|"issuer + JWKS"| kc
     api -->|"state + outboxes"| db[("PostgreSQL :5432")]
     api -->|"SMTP :1025"| mp["Mailpit :8025"]
 
@@ -222,6 +247,27 @@ shell environment variables or a root `.env`, which is ignored by git. The app
 container reaches Keycloak over the Compose network at `http://keycloak:8080`
 while validating the `http://localhost:8081` issuer carried by your tokens, so
 no hostname override is needed.
+
+### Open the web workspace
+
+The React app is a separate Vite development process, not a Compose service yet.
+With the API stack running, use Node.js 24+ and npm in a second terminal:
+
+```bash
+cd web
+npm ci
+npm run dev
+```
+
+Open <http://localhost:5173> and choose **Sign in with Keycloak**. The local
+realm's public `citewise-cli` client is also configured for Authorization Code +
+PKCE (`S256`) with `http://localhost:5173/*` redirect URIs, so use the fictional
+`analyst` / `analyst_local_only` or `admin` / `admin_local_only` accounts from
+the next section. Vite proxies `/api` and `/actuator` to the API on port 8080.
+Defaults live in [web/.env.example](web/.env.example); see
+[web/README.md](web/README.md) for decisions, scripts, and the exact UI
+behaviour. The UI is not served by the container and no production web hosting
+exists.
 
 ### Or run the app from source
 
@@ -296,9 +342,9 @@ demo values are also the Compose defaults:
 - `citewise-batch` / `citewise-batch-local-only` → confidential machine client
   using client credentials and the `documents:submit` scope.
 
-`citewise-cli` is a public local client for obtaining user tokens with the
-password grant (the Phase 2 UI will use Authorization Code + PKCE). With `jq`
-available in bash:
+`citewise-cli` is the public local client for obtaining user tokens with the
+password grant for curl, and it is also the PKCE `S256` client used by the web
+workspace. With `jq` available in bash:
 
 ```bash
 export ANALYST_TOKEN=$(curl -sS -X POST \
@@ -340,6 +386,25 @@ The response is computed from the submitted text. The `201` response schema and
 a realistic example are also in [docs/openapi.yaml](docs/openapi.yaml). An
 empty or blank `text` is still rejected with `400 VALIDATION_FAILED`; missing
 fields inside the document are findings, not request errors.
+
+Every persisted finding now has an `id` and a `resolution` (`OPEN`, `IGNORED`, or
+`APPLIED`). Record a decision with the finding's numeric id:
+
+```bash
+curl -sS -X POST \
+  -H "Authorization: Bearer $ANALYST_TOKEN" \
+  "http://localhost:8080/api/v1/documents/<document-id>/findings/<finding-id>/ignore"
+curl -sS -X POST \
+  -H "Authorization: Bearer $ANALYST_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"suggestionIndex":0}' \
+  "http://localhost:8080/api/v1/documents/<document-id>/findings/<finding-id>/apply"
+```
+
+The finding must belong to the document (`id`). A conflicting decision returns
+`409 RESOURCE_CONFLICT`; repeating the identical decision returns the recorded
+finding. These actions store the JWT subject and timestamp; the suggestion text
+is stored for `APPLIED`. The API never receives or stores source text for WEB
+documents.
 
 The response's `id` can be read back and the history listed with the same
 analyst token. Profile and catalog administration needs `ADMIN_TOKEN`:
@@ -539,6 +604,23 @@ combinations, one digest per document per group, profile independence, BATCH
 success/failure enqueue behavior, and outbox retry/success. Tests use a
 capturing mail gateway; they do not require Mailpit or a real SMTP server.
 
+The Stage 8 decision API and web workspace can be checked with:
+
+```bash
+./gradlew :server:test --tests '*DocumentFindingResolutionIntegrationTest'
+cd web
+npm ci
+npm test
+npm run build
+```
+
+The Vitest + Testing Library suite has 22 tests in six files and needs no
+Keycloak, browser, or running backend: it mocks `fetch` and supplies an explicit
+auth context. It covers offset/mark segmentation, overlapping and zero-length
+findings, finding grouping, API `401`/`403` mapping, apply/ignore flows, stale
+drafts, and paginated history. CI runs it in a separate `web` job before the
+container image job.
+
 The build uses the versions pinned in
 [gradle/libs.versions.toml](gradle/libs.versions.toml):
 
@@ -550,6 +632,9 @@ The build uses the versions pinned in
   Testcontainers 2.0.5, Keycloak 26.8.3, and Mailpit 1.35.1 (container images);
   Spring Security 7.2.1 and Spring Mail are supplied by the Spring Boot BOM. Security tests use
   `spring-security-test` mock JWTs and do not start Keycloak.
+- Web: React 19.3.1, React DOM 19.3.1, React Router 7.18.8, oidc-client-ts 3.5.0,
+  Vite 8.4.4, TypeScript 7.1.2, Vitest 5.1.2, jsdom 31.3.0, Testing Library
+  React 16.3.3 and jest-dom 8.0.0. CI uses Node.js 24.
 
 The application uses Spring Boot's dependency management for libraries it
 manages. `api-contract` declares only the Jakarta Validation API as an API
@@ -610,8 +695,8 @@ The normal build fails if the committed matrix is stale.
   `keycloak`, and `mailpit`. `app` waits for the other three to be healthy.
   Configuration comes from environment variables at runtime; the same image
   works in every environment.
-- **CI image.** After `Build and test` and `OpenAPI compatibility` succeed, the
-  `Container image` job builds with Buildx and, on a push to `main`, pushes
+- **CI image.** After `Build and test`, `OpenAPI compatibility`, and `Web tests
+  and build` succeed, the `Container image` job builds with Buildx and, on a push to `main`, pushes
   `ghcr.io/matheusvieirao/citewise:sha-<full-commit>`. Pull requests build the
   same image without pushing. The job summary prints the immutable `sha256:...`
   digest. Workflow permissions are limited to `contents: read` and
@@ -629,9 +714,8 @@ The normal build fails if the committed matrix is stale.
   [ADR 0007](docs/adr/0007-promotion-by-image-digest.md).
 - **Dependabot.** [.github/dependabot.yml](.github/dependabot.yml) covers Gradle
   (`/`), GitHub Actions (`/.github/workflows`), Docker (`/`), npm
-  (`/web/package.json`), and pip (`/tools/corpus/requirements.txt`). The last
-  two are placeholder manifests with no application code or dependencies yet;
-  Stages 8 and 9 fill them.
+  (`/web/package.json`, the real web app), and pip
+  (`/tools/corpus/requirements.txt`, still a placeholder until Stage 9).
 
 To run a one-off promotion after reviewing the CI image digest:
 
@@ -661,14 +745,14 @@ docs/openapi-err-ignore.md reviewed per-operation exceptions for the Stage 4 aut
 docs/rule-matrix.md committed, generated profile/rule matrix
 docs/rules.md       deterministic rule and input-format reference
 docs/adr/           architecture decision records
-keycloak/           local realm export: two fictional users, user CLI client, machine client
-web/package.json    Phase 2 web placeholder manifest (Dependabot npm target, no app code yet)
-tools/corpus/requirements.txt  Phase 2 corpus placeholder manifest (Dependabot pip target, no deps yet)
+keycloak/           local realm export: two fictional users, public CLI/PKCE client, machine client
+web/                React 19 + TypeScript + Vite app, package-lock.json, Vitest tests (see web/README.md)
+tools/corpus/requirements.txt  Stage 9 corpus placeholder manifest (Dependabot pip target, no deps yet)
 server/src/main/resources/db/migration/  Flyway migrations and reference-data seed
 server/src/main/kotlin/.../{admin,batch,catalog,config,error,http,notifications,openapi,review,rules,security,web}/  application code
 gradle/             version catalog and wrapper
-.github/workflows/  ci.yml (build, contract, SHA-tagged image) and promote.yml (digest retag)
-.github/dependabot.yml  Gradle, Actions, Docker, planned npm/pip manifests
+.github/workflows/  ci.yml (build, web, contract, SHA-tagged image) and promote.yml (digest retag)
+.github/dependabot.yml  Gradle, Actions, Docker, npm, and the Stage 9 pip placeholder
 ```
 
 Architecture decisions: [ADR 0001](docs/adr/0001-modular-monolith-with-contract-module.md)
@@ -685,6 +769,8 @@ source retention for BATCH), plus
 subscriptions, trigger/visible semantics, and the e-mail outbox), and
 [ADR 0007](docs/adr/0007-promotion-by-image-digest.md) (build once by commit
 SHA and promote the same image digest through approval-gated environments).
+[ADR 0008](docs/adr/0008-web-finding-decisions.md) records the web finding
+decisions, offset highlighting, and OIDC PKCE flow.
 
 ## Configuration
 
@@ -700,6 +786,13 @@ SHA and promote the same image digest through approval-gated environments).
 | `SPRING_MAIL_HOST` | `localhost` | SMTP host for the digest dispatcher; local Compose maps Mailpit on localhost. |
 | `SPRING_MAIL_PORT` | `1025` | SMTP port (Mailpit fake SMTP). |
 | `CITEWISE_NOTIFICATIONS_FROM_ADDRESS` | `no-reply@citewise.example.invalid` | Fictional sender address validated at startup. |
+
+The web app has its own Vite variables in [web/.env.example](web/.env.example):
+`VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID`, `VITE_OIDC_REDIRECT_URI`,
+`VITE_OIDC_POST_LOGOUT_REDIRECT_URI`, and optional `VITE_API_BASE_URL`. Vite
+loads them at build/dev-server start from `web/.env.local` or the process
+environment. Defaults match the local realm (`citewise-cli`, PKCE `S256`,
+`http://localhost:5173/callback`) and same-origin `/api`.
 
 Copy `.env.example` only if your tooling needs a local environment file. Never
 commit `.env`; it is ignored. Flyway and JPA validate the schema; Hibernate does
@@ -750,6 +843,14 @@ drive the worker, reconciler, and dispatcher deterministically.
   at review completion; later subscription or group edits apply to future
   reviews only. That makes a queued message auditable but not dynamically
   editable.
+- **One-way finding decisions, browser-only draft.** Decisions are durable audit
+  records (`OPEN` → `IGNORED`/`APPLIED`) without a reopen endpoint; the WEB API
+  never stores the document, so applying a suggestion edits only the browser
+  draft and clears the snapshot until re-analysis. Only citation suggestions
+  are literal replacements; other advice is intentionally not auto-inserted.
+- **Vite dev proxy instead of cross-origin web delivery.** `/api` stays
+  same-origin locally and no backend CORS is opened. The cost is that the web UI
+  is not in Compose and has no production static host or TLS setup yet.
 - **Build once, promote by digest.** Environment-specific builds are impossible
   by design; runtime configuration differs only through environment variables.
   Promotion depends on an approved GHCR retag and does not include a real
@@ -758,7 +859,22 @@ drive the worker, reconciler, and dispatcher deterministically.
   grant for curl, and Mailpit are intentionally local-only conveniences, not
   production security or deliverability.
 
-## Known limitations (Stage 7)
+## Known limitations (Stage 8)
+
+- The web workspace runs through the Vite development server (`cd web && npm
+  run dev`) and is not a Compose service, a production static build, or a
+  deployed site. `npm run preview` does not proxy `/api`. Token renewal is not
+  silent; an expired session asks for sign-in again. The local public
+  `citewise-cli` client still enables direct access grants for curl, which is
+  development-only configuration.
+- Finding decisions are one-way: there is no undo, reopen, or edit endpoint.
+  Ignored findings remain in the review with an `IGNORED` badge and still count
+  toward the stored severity counts. Decisions do not retract notifications
+  already queued or sent. Only citation suggestions get an **Apply suggestion**
+  button; advisory suggestions require manual editing, and applying clears the
+  old snapshot until the analyst runs the analysis again. History is read-only
+  and cannot reconstruct source text. There are no admin, BATCH, catalog, or
+  subscription screens in this stage.
 
 - Notification delivery is **at least once**. The dispatcher sends inside a
   row-locked transaction and marks the row `SENT` on success; a crash after SMTP
@@ -807,26 +923,27 @@ drive the worker, reconciler, and dispatcher deterministically.
   promoted tag. The promote workflow proves digest propagation only. Compose
   builds the local image and does not automatically pull promoted tags. There
   is no image signing, SBOM/vulnerability gate, or provenance attestation.
-  The npm and pip manifests are empty placeholders until Stages 8–9.
+  The pip manifest is still an empty Stage 9 placeholder; npm is the real web
+  app.
 - The amount-in-words parser intentionally accepts a documented English subset.
   Unrecognized prose is ignored rather than reported as a mismatch.
 - No production traffic, benchmarks, users, or quality metrics are claimed.
   Per-rule precision and recall will come only from the Stage 9 corpus
-  evaluator. Python and Node.js are not needed at this stage.
+  evaluator. Python is not needed until Stage 9; Node.js 24+ is needed only for
+  the web workspace.
 
 ## What I would do next
 
-1. **Stage 8 — Web UI:** React + TypeScript + Vite, OIDC Authorization Code +
-   PKCE through Keycloak, paste/highlight by offsets, grouping similar findings,
-   ignore/apply with recording, and paginated history with Vitest/Testing
-   Library. This is the next product step after Stage 7 approval.
-2. **Stage 9 — Corpus evaluator:** Python synthetic corpus with ground truth,
+1. **Stage 9 — Corpus evaluator:** Python synthetic corpus with ground truth,
    per-rule precision/recall, pytest, ruff, and a CI job. Only those measured
    numbers would be quoted, with the command.
-3. **Production hardening before a real deployment:** managed secret store/KMS
+2. **Production hardening before a real deployment:** managed secret store/KMS
    and key rotation, TLS and a reverse proxy, real SMTP with bounce handling,
    image signing/SBOM/scanning, rate limiting, audit/log retention, database
    backup and restore drills, and admin retry/pruning for failed notifications.
+3. **Web polish after feedback:** an undo/reopen decision path, bulk grouped
+   actions, keyboard-first navigation, a browser-based e2e/accessibility pass
+   against real Keycloak, and a static production web container with a proxy.
 4. **Operate the queues:** archive/prune idempotency claims, outbox rows, and
    reconciliation history; expose read-only job/reconciliation status; add
    tracing and alerts around old pending jobs and failed deliveries.
@@ -853,7 +970,7 @@ Each stage ends with a green build and a review stop.
   outbox, Mailpit.
 - [x] **Stage 7 — Delivery:** Docker, Compose, digest promotion, Dependabot,
   full README and ADRs.
-- [ ] **Stage 8 — Web:** React + TypeScript (Vite), OIDC + PKCE, offset
+- [x] **Stage 8 — Web:** React + TypeScript (Vite), OIDC + PKCE, offset
   highlighting, grouping, ignore/apply actions, paginated history, Vitest.
 - [ ] **Stage 9 — Corpus tool:** Python 3.12 generator/evaluator with ground
   truth, per-rule precision and recall, pytest and ruff.
