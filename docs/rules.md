@@ -1,0 +1,166 @@
+# Citewise rules and document format
+
+This document describes the deterministic Stage 2 behavior. All examples use
+the fictional Northwind Residences and its fictional internal rulebook, the
+Northwind House Rules (NHR). No real law, institution, or person is involved.
+
+The generated [rule matrix](rule-matrix.md) shows which rules are enabled for
+each seed profile and which default severity applies.
+
+## Document format
+
+A document is English plain text with three section markers on their own lines:
+
+```text
+HEADER
+Property: Northwind Residences - Pine Terrace
+Reporting Period: 2026-03-01 to 2026-03-31
+Document Date: 2026-03-14
+
+BODY
+Free text; amounts, dates, CPF/CNPJ values, and NHR citations are found here.
+
+SIGNATURES
+Property: Northwind Residences - Pine Terrace
+Reporting Period: 2026-03-01 to 2026-03-31
+```
+
+Markers are case-insensitive; an optional trailing colon is accepted. Inside
+`HEADER` and `SIGNATURES`, labelled fields use `Label: value` on one line.
+Fields with empty or whitespace-only values are treated as absent. The first
+non-blank occurrence of a label wins when a label is repeated.
+
+The required `HEADER` fields depend on the document type:
+
+| Document type | Common required fields | Type-specific required fields |
+| --- | --- | --- |
+| `LEASE_AMENDMENT` | `Property`, `Reporting Period`, `Document Date` | `Tenant`, `Unit`, `Effective Date` |
+| `EXPENSE_REPORT` | `Property`, `Reporting Period`, `Document Date` | `Submitted By`, `Expense Category`, `Total Amount` |
+| `RESIDENT_NOTICE` | `Property`, `Reporting Period`, `Document Date` | `Recipient`, `Unit`, `Notice Type` |
+
+`Reporting Period` uses `YYYY-MM-DD to YYYY-MM-DD`. Recognized dates elsewhere
+in the text are ISO dates (`YYYY-MM-DD`) and English day-month-year dates such
+as `29 February 2024`, `29 Feb 2024`, or `29th February 2024`.
+
+## Rules
+
+Every rule receives a parsed document and a read-only `RuleCatalog`; rules do
+no network or database access. Each finding contains a code, effective
+severity, inclusive start and exclusive end character offsets in the original
+source text, a masked excerpt of at most 120 characters, a message, and zero
+or more suggestions. Findings are ordered by start offset, end offset,
+rule order, message, and suggestions, so output is deterministic for the same
+document and profile even when findings overlap.
+
+| Rule code | Default severity | What it detects |
+| --- | --- | --- |
+| `AMOUNT_WORDS_MISMATCH` | ERROR | A numeric dollar amount disagrees with the amount in words that follows it. |
+| `INVALID_TAX_ID` | ERROR | A CPF or CNPJ fails check-digit validation, including alphanumeric CNPJ. |
+| `MISSING_REQUIRED_FIELD` | ERROR | A required `HEADER` field for the document type is absent or blank. |
+| `INVALID_DATE` | ERROR | An impossible date, an invalid reporting period, or a date outside the reporting period. |
+| `CITATION_NOT_FOUND` | ERROR | An NHR citation does not match any catalog clause or prefix of a clause. |
+| `CITATION_REPEALED` | WARNING | The cited NHR clause exists but is repealed. Its replacement is suggested. |
+| `CITATION_INCOMPLETE` | WARNING | A citation is missing a path component; up to three catalog candidates are suggested. |
+| `HEADER_INCONSISTENCY` | WARNING | The `HEADER` property name or reporting period differs from `SIGNATURES` or request metadata. |
+
+### AMOUNT_WORDS_MISMATCH
+
+The numeric part accepts forms such as `$ 1,250.00`, `$1,250.00`, `$ 0.50`, and
+`$ 1,250`. Whitespace, including line breaks, is allowed after `$` and around
+the decimal point. The amount in words immediately follows the numeric amount,
+optionally inside parentheses. Up to 999,999,999.99 is supported.
+
+Recognized word forms include `zero dollars and 00/100`, `twelve dollars and
+thirty-four cents`, `one thousand two hundred fifty dollars and 00/100`, and
+`two million five hundred thousand dollars`. Hyphenated tens and optional
+`and` inside the integer words are accepted. A numeric amount without a
+recognized amount in words after it is not treated as a mismatch.
+
+### INVALID_TAX_ID
+
+CPF and CNPJ values are recognized with or without punctuation. CPF uses its two
+module-11 check digits. A CNPJ has 12 base characters followed by two numeric
+check digits. In the alphanumeric format the base may contain `0-9` and `A-Z`.
+Each character is mapped to its ASCII code minus 48 before the module-11
+calculation (the same rule as the traditional numeric format for digits). For
+example, the official vector `12.ABC.345/01DE-35` is valid. Values made only of
+the same repeated character are invalid.
+
+### INVALID_DATE
+
+Dates are checked against the real Gregorian calendar: `29 February 2024` is
+valid, while `29 February 2023`, `2026-02-30`, and `2026-04-31` are not. When
+the `HEADER` reporting period parses as a valid, non-inverted range, every
+recognized date must fall between its inclusive start and end. A malformed
+period or an inverted period produces a finding at the period value, without
+cascading outside-range findings.
+
+### Citation rules
+
+The parser recognizes these NHR citation forms:
+
+- full or partially omitted path after the article: `NHR Art. 12, §3, item II`,
+  `NHR Art. 12, §3`, `NHR Art. 12, item II`, `NHR Art. 12`;
+- a fragment without the article: `§3, item II`, `§3`.
+
+An exact citation is looked up in the catalog. If it is `ACTIVE`, no finding is
+emitted. If it is `REPEALED`, `CITATION_REPEALED` includes the replacement
+clause as its suggestion.
+
+If there is no exact match, only catalog entries that contain every supplied
+component and have at least one additional path component are candidates. If
+candidates exist, the citation is `CITATION_INCOMPLETE`; otherwise it is
+`CITATION_NOT_FOUND`. At most three candidates are suggested.
+
+The documented, deterministic ranking score for each candidate is:
+
+```text
+(ACTIVE ? 50 : 10) + 5 * suppliedComponents + max(0, 10 - 5 * extraComponents)
+```
+
+`extraComponents` is the candidate's number of path components minus the
+citation's supplied components. Ties are broken by ascending article,
+paragraph, and item. Thus active candidates rank above repealed ones and a
+shallower matching clause ranks above a deeper one. For example, `§3, item II`
+against the seed catalog suggests `NHR Art. 12, §3, item II`,
+`NHR Art. 20, §3, item II`, and `NHR Art. 25, §3, item II`; a repealed match
+with the same suffix loses to all three active matches.
+
+### HEADER_INCONSISTENCY
+
+The `HEADER` property name is compared with the `SIGNATURES` property name and
+with request metadata `propertyName`. Comparison ignores case, surrounding
+whitespace, and repeated internal whitespace. The reporting period is compared
+with the `SIGNATURES` reporting period and with request metadata
+`reportingPeriod`. Missing signature fields are not inconsistencies; missing
+required `HEADER` fields are reported by `MISSING_REQUIRED_FIELD`. Each real
+mismatch produces its own finding whose span is the relevant `HEADER` value.
+
+## Analysis profiles
+
+Which rules run is data. An `AnalysisProfile` maps one
+`(documentType, channel)` pair to enabled rule codes, each with an optional
+severity override. A disabled rule produces no findings. An override replaces
+that rule's default severity for every finding it returns. Stage 2 loads six
+seed profiles from `server/src/main/resources/profiles/analysis-profiles.json`;
+all six enable every rule with default severities. The generated matrix and a
+test make stale or invalid seed data visible. Stage 3 moves profiles and the
+NHR catalog into PostgreSQL and adds admin management; the rule API and the
+generated matrix remain the same idea.
+
+## Excerpts and privacy
+
+The engine derives each excerpt from the finding's source span, collapses
+whitespace, masks CPF/CNPJ-looking values (including invalid check-digit
+values), masks values of person-name fields (`Tenant`, `Recipient`, `Resident`,
+`Submitted By`, `Prepared By`) when they occur inside a span, and truncates to
+120 characters. Rules never receive the raw text to put into messages except
+through the parsed spans they inspect. No document is persisted in Stage 2.
+
+## Not in Stage 2
+
+The endpoint is synchronous `WEB` only. There is no database, persistence,
+authentication, authorization, batch worker, idempotency, notification,
+container, or real deployment yet. An analysis response receives a fresh ID
+and timestamps but is not retrievable later. Those capabilities belong to the
+following stages in the [README](../README.md#roadmap).

@@ -9,10 +9,11 @@ them against a fictional internal rulebook, the Northwind House Rules (NHR),
 and returns traceable findings with severity, character offsets, masked excerpts,
 and suggestions.
 
-> **Project status: Stage 1 of 9 complete — foundation.** This is a public
-> portfolio project built in reviewable stages. Document analysis is not
-> implemented yet: `POST /api/v1/documents` validates the request envelope and
-> currently returns `501 Not Implemented`. See [Roadmap](#roadmap).
+> **Project status: Stage 2 of 9 complete — deterministic rules and parser.**
+> This is a public portfolio project built in reviewable stages. The synchronous
+> `WEB` review is implemented in memory: `POST /api/v1/documents` returns
+> `201 Created` with traceable findings. Nothing is persisted yet. See
+> [Roadmap](#roadmap).
 
 All names, documents, identifiers, and examples are fictional. Nothing here is
 connected to a real employer, client, law, or personal data.
@@ -22,12 +23,24 @@ connected to a real employer, client, law, or personal data.
 - A Gradle Kotlin DSL build with a version catalog, two subprojects
   (`api-contract` and `server`), and a Gradle wrapper.
 - `api-contract`: request and response DTOs with Bean Validation constraints.
-- `server`: one Spring Boot application, Actuator health, and a documented
-  `POST /api/v1/documents` endpoint. The endpoint is deliberately a placeholder
-  in Stage 1; it never invents findings.
+- `server`: one Spring Boot application and Actuator health. `POST
+  /api/v1/documents` validates the envelope, parses the `HEADER`, `BODY`, and
+  `SIGNATURES` sections, and runs the deterministic rules.
+- Eight finding codes covering the seven rule families: amount in words,
+  CPF/CNPJ check digits (including alphanumeric CNPJ), required type-specific
+  fields, impossible or out-of-period dates, missing/repealed/incomplete NHR
+  citations, and HEADER inconsistency. Details and accepted input formats are
+  in [docs/rules.md](docs/rules.md).
+- A fictional NHR catalog seeded from a classpath JSON resource and six seed
+  analysis profiles, one per document type and channel. Profiles are data: they
+  choose which rules run and may override severities. The generated
+  [rule matrix](docs/rule-matrix.md) and a test keep them honest.
+- Findings carry character offsets into the original text, severity, messages,
+  suggestions, and a whitespace-normalized excerpt capped at 120 characters.
+  Tax IDs and known person-name field values are masked from excerpts.
 - RFC 9457 Problem Details for validation failures, malformed JSON, unsupported
-  media types, unsupported methods, unknown routes, oversized requests, the
-  Stage 1 placeholder, and unexpected exceptions. Every error uses
+  media types, unsupported methods, unknown routes, oversized requests, and
+  unexpected exceptions. Every error uses
   `application/problem+json` and includes a stable `code`.
 - A hard HTTP request-body limit of **262,144 bytes**, configurable with
   `CITEWISE_HTTP_MAXREQUESTBYTES`. Oversized bodies get a `413` problem,
@@ -58,17 +71,21 @@ OpenAPI UI: <http://localhost:8080/swagger-ui.html>
 
 OpenAPI JSON: <http://localhost:8080/v3/api-docs>
 
-The Stage 1 placeholder accepts this fictional payload and returns a `501`
-problem document:
+A complete fictional request is in
+[docs/examples/resident-notice.json](docs/examples/resident-notice.json). With
+the server running, this returns `201 Created` with one `CITATION_INCOMPLETE`
+warning and candidate suggestions:
 
 ```bash
-curl -i http://localhost:8080/api/v1/documents \
+curl -sS -i http://localhost:8080/api/v1/documents \
   -H 'Content-Type: application/json' \
-  -d '{"documentType":"RESIDENT_NOTICE","text":"Fictional notice from Northwind Residences."}'
+  --data-binary @docs/examples/resident-notice.json
 ```
 
-The `201` response schema and example in `docs/openapi.yaml` describe the
-planned completed-review contract; they will become real behavior in Stage 2.
+The response is computed from the submitted text. The `201` response schema and
+a realistic example are also in [docs/openapi.yaml](docs/openapi.yaml). An
+empty or blank `text` is still rejected with `400 VALIDATION_FAILED`; missing
+fields inside the document are findings, not request errors.
 
 ## Error contract
 
@@ -105,7 +122,6 @@ content.
 | 413 | `REQUEST_TOO_LARGE` | The body exceeds the configured limit. |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | The request is not `application/json`. |
 | 500 | `INTERNAL_ERROR` | An unexpected error occurred. |
-| 501 | `NOT_IMPLEMENTED` | The Stage 1 placeholder endpoint. |
 
 ## Build and test
 
@@ -153,6 +169,25 @@ Commit the resulting [docs/openapi.yaml](docs/openapi.yaml). The normal
 also runs `oasdiff breaking` against the base branch and fails on a breaking API
 change.
 
+### Regenerate the committed rule matrix
+
+[docs/rule-matrix.md](docs/rule-matrix.md) is rendered from the seed profiles
+and the registered rules. It is never edited by hand. Linux/macOS:
+
+```bash
+CITEWISE_UPDATE_RULE_MATRIX=true ./gradlew :server:test --tests '*RuleMatrixTest' --rerun-tasks
+```
+
+Windows PowerShell:
+
+```powershell
+$env:CITEWISE_UPDATE_RULE_MATRIX = "true"
+.\gradlew.bat :server:test --tests "*RuleMatrixTest" --rerun-tasks
+Remove-Item Env:CITEWISE_UPDATE_RULE_MATRIX
+```
+
+The normal build fails if the committed matrix is stale.
+
 ## Project layout
 
 ```text
@@ -161,6 +196,8 @@ server/             the single deployable Spring Boot application
   src/main/kotlin/  application code
   src/test/kotlin/  tests
 docs/openapi.yaml   committed, generated OpenAPI 3.1 contract
+docs/rule-matrix.md committed, generated profile/rule matrix
+docs/rules.md       deterministic rule and input-format reference
 docs/adr/           architecture decision records
 gradle/             version catalog and wrapper
 .github/workflows/  CI
@@ -178,14 +215,20 @@ The architecture decision for a modular monolith and its contract-only module is
 Copy `.env.example` only if your tooling needs a local environment file. Never
 commit `.env`; it is ignored.
 
-## Known limitations (Stage 1)
+## Known limitations (Stage 2)
 
-- No analysis, parser, rules, catalog, persistence, authentication,
-  asynchronous jobs, notifications, containers, or deployment exist yet.
-- `POST /api/v1/documents` returns `501 Not Implemented` after validating the
-  request envelope. It is not a working review endpoint.
+- Only the synchronous `WEB` flow exists. There is no persistence: every
+  response gets a fresh ID and timestamps, but it cannot be retrieved later.
+- The NHR catalog and profiles are Stage 2 seed resources. There is no
+  PostgreSQL schema, Flyway migration, admin CRUD, or database-backed profile
+  yet; those arrive in Stage 3.
+- No authentication, authorization, asynchronous batch processing,
+  notifications, containers, deployment, or web UI exist yet.
+- The amount-in-words parser intentionally accepts a documented English subset.
+  Unrecognized prose is ignored rather than reported as a mismatch.
 - No production traffic, benchmarks, users, or quality metrics are claimed.
-- Python and Node.js are not needed at this stage.
+  Per-rule precision and recall will come only from the Stage 9 corpus
+  evaluator. Python and Node.js are not needed at this stage.
 
 ## Roadmap
 
@@ -194,8 +237,8 @@ Each stage ends with a green build and a review stop.
 
 - [x] **Stage 1 — Foundation:** skeleton, contract module, error handling,
   OpenAPI, CI.
-- [ ] **Stage 2 — Rules and parser:** pure deterministic rules, edge-case unit
-  tests, and the generated profile/rule matrix.
+- [x] **Stage 2 — Rules and parser:** deterministic rules, parser with original
+  offsets, edge-case tests, seed catalog/profiles, and generated rule matrix.
 - [ ] **Stage 3 — Persistence:** PostgreSQL, Flyway, JPA, profiles, catalog,
   the N+1 proof and fix, Testcontainers.
 - [ ] **Stage 4 — Security:** Keycloak/OAuth2, RBAC/scopes, deny-by-default

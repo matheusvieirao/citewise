@@ -1,0 +1,11 @@
+{
+  "documentType": "RESIDENT_NOTICE",
+  "text": "HEADER\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31\nDocument Date: 2026-03-14\nRecipient: Jordan Example\nUnit: C-301\nNotice Type: Inspection Notice\n\nBODY\nThis fictional notice explains an inspection and refers to NHR Art. 30, \u00a71. See \u00a73, item II.\n\nSIGNATURES\nProperty: Northwind Residences - Pine Terrace\nReporting Period: 2026-03-01 to 2026-03-31",
+  "metadata": {
+    "propertyName": "Northwind Residences - Pine Terrace",
+    "reportingPeriod": {
+      "start": "2026-03-01",
+      "end": "2026-03-31"
+    }
+  }
+}
