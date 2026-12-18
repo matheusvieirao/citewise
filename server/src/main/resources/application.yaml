@@ -29,6 +29,11 @@ citewise:
     issuer-uri: ${CITEWISE_SECURITY_ISSUER_URI:}
     jwk-set-uri: ${CITEWISE_SECURITY_JWK_SET_URI:}
 
+logging:
+  structured:
+    format:
+      console: ecs
+
 springdoc:
   api-docs:
     path: /v3/api-docs

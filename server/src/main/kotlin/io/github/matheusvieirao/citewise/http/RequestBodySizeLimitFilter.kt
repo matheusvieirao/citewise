@@ -27,7 +27,7 @@ import java.nio.charset.Charset
  * requests. The limit is a hard upper bound, not a hint for the controller.
  */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(Ordered.HIGHEST_PRECEDENCE + 1)
 class RequestBodySizeLimitFilter(
     private val properties: HttpProperties,
     @Qualifier("handlerExceptionResolver")
