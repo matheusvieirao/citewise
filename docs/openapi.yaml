@@ -275,7 +275,8 @@ paths:
                     submittedAt: 2026-03-14T10:15:30Z
                     completedAt: 2026-03-14T10:15:30.087Z
                     findings:
-                    - code: CITATION_INCOMPLETE
+                    - id: 42
+                      code: CITATION_INCOMPLETE
                       severity: WARNING
                       start: 277
                       end: 288
@@ -285,6 +286,7 @@ paths:
                       - "NHR Art. 12, §3, item II"
                       - "NHR Art. 20, §3, item II"
                       - "NHR Art. 25, §3, item II"
+                      resolution: OPEN
                     severityCounts:
                       error: 0
                       warning: 1
@@ -324,6 +326,99 @@ paths:
           description: The request Content-Type is not application/json.
           content:
             application/problem+json: {}
+  /api/v1/documents/{documentId}/findings/{findingId}/ignore:
+    post:
+      tags:
+      - Documents
+      summary: Record a finding as ignored
+      description: Stores the analyst subject and timestamp that ignored this finding.
+        Repeated ignore is idempotent; an already applied finding cannot be ignored.
+      operationId: ignoreFinding
+      parameters:
+      - name: documentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: findingId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: "Finding is ignored, including an idempotent repeat."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FindingResponse"
+        "404":
+          description: The document or finding does not exist.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FindingResponse"
+        "409":
+          description: The finding was already applied.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FindingResponse"
+  /api/v1/documents/{documentId}/findings/{findingId}/apply:
+    post:
+      tags:
+      - Documents
+      summary: Record a finding as resolved by one of its suggestions
+      description: "Stores the selected suggestion text, analyst subject, and timestamp\
+        \ for the finding. Applying the same suggestion again is idempotent; a conflicting\
+        \ decision is 409."
+      operationId: applySuggestion
+      parameters:
+      - name: documentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: findingId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplySuggestionRequest"
+        required: true
+      responses:
+        "200":
+          description: Finding is marked applied with the chosen suggestion.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FindingResponse"
+        "400":
+          description: suggestionIndex is negative or outside this finding's suggestions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FindingResponse"
+        "404":
+          description: The document or finding does not exist.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FindingResponse"
+        "409":
+          description: The finding is ignored or already applied with another suggestion.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FindingResponse"
   /api/v1/batch/documents:
     post:
       tags:
@@ -918,6 +1013,9 @@ components:
     FindingResponse:
       type: object
       properties:
+        id:
+          type: integer
+          format: int64
         code:
           type: string
         severity:
@@ -940,11 +1038,32 @@ components:
           type: array
           items:
             type: string
+        resolution:
+          type: string
+          enum:
+          - OPEN
+          - IGNORED
+          - APPLIED
+        resolvedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        resolvedBy:
+          type:
+          - string
+          - "null"
+        appliedSuggestion:
+          type:
+          - string
+          - "null"
       required:
       - code
       - end
       - excerpt
+      - id
       - message
+      - resolution
       - severity
       - start
       - suggestions
@@ -964,6 +1083,15 @@ components:
       - error
       - info
       - warning
+    ApplySuggestionRequest:
+      type: object
+      properties:
+        suggestionIndex:
+          type: integer
+          format: int32
+          minimum: 0
+      required:
+      - suggestionIndex
     CreateSubscriptionRequest:
       type: object
       properties:

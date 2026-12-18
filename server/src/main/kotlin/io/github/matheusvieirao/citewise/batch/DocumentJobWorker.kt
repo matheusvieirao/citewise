@@ -91,7 +91,7 @@ class DocumentJobWorker(
             return fail(job, review, now, exception, sourceText)
         }
 
-        findings.saveAll(analysis)
+        val savedFindings = findings.saveAll(analysis)
         review.status = ReviewStatus.COMPLETED
         review.completedAt = now
         review.sourceCiphertext = null
@@ -100,12 +100,12 @@ class DocumentJobWorker(
         job.finishedAt = now
         job.lastErrorClass = null
         job.lastErrorMessage = null
-        notifications.enqueueFor(review, analysis)
+        notifications.enqueueFor(review, savedFindings)
         log.info(
             "document_job_completed jobId={} documentId={} findings={}",
             jobId,
             documentId,
-            analysis.size,
+            savedFindings.size,
         )
         return JobProcessingResult(jobId, documentId, JobOutcome.SUCCEEDED, job.attempts)
     }

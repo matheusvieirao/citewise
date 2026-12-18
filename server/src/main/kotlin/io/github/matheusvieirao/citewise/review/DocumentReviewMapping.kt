@@ -31,20 +31,26 @@ internal fun documentReviewResponse(
     status = review.status,
     submittedAt = review.submittedAt,
     completedAt = review.completedAt,
-    findings = findings.sortedBy { it.position }.map { finding ->
-        FindingResponse(
-            code = finding.ruleCode,
-            severity = finding.severity,
-            start = finding.startOffset,
-            end = finding.endOffset,
-            excerpt = finding.excerpt,
-            message = finding.message,
-            suggestions = finding.suggestions,
-        )
-    },
+    findings = findings.sortedBy { it.position }.map { findingResponse(it) },
     severityCounts = SeverityCounts(
         error = findings.count { it.severity == FindingSeverity.ERROR },
         warning = findings.count { it.severity == FindingSeverity.WARNING },
         info = findings.count { it.severity == FindingSeverity.INFO },
     ),
 )
+
+internal fun findingResponse(finding: DocumentFindingEntity): FindingResponse =
+    FindingResponse(
+        id = requireNotNull(finding.id) { "Finding must be persisted before it is mapped" },
+        code = finding.ruleCode,
+        severity = finding.severity,
+        start = finding.startOffset,
+        end = finding.endOffset,
+        excerpt = finding.excerpt,
+        message = finding.message,
+        suggestions = finding.suggestions,
+        resolution = finding.resolution,
+        resolvedAt = finding.resolvedAt,
+        resolvedBy = finding.resolvedBy,
+        appliedSuggestion = finding.appliedSuggestion,
+    )

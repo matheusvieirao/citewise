@@ -52,6 +52,8 @@ class OpenApiContractTest {
             .andExpect(jsonPath("$.paths['/api/v1/admin/subscriptions'].post").exists())
             .andExpect(jsonPath("$.paths['/api/v1/admin/subscriptions/{id}'].put").exists())
             .andExpect(jsonPath("$.paths['/api/v1/admin/subscriptions/{id}'].delete").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/documents/{documentId}/findings/{findingId}/ignore'].post").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/documents/{documentId}/findings/{findingId}/apply'].post").exists())
             .andExpect(
                 jsonPath("$.paths['/api/v1/documents'].post.requestBody.content['application/json'].examples['resident-notice']").exists(),
             )
@@ -72,6 +74,12 @@ class OpenApiContractTest {
             .andExpect(jsonPath("$.components.schemas.CreateSubscriptionRequest").exists())
             .andExpect(jsonPath("$.components.schemas.UpdateSubscriptionRequest").exists())
             .andExpect(jsonPath("$.components.schemas.SubscriptionResponse").exists())
+            .andExpect(jsonPath("$.components.schemas.ApplySuggestionRequest").exists())
+            .andExpect(jsonPath("$.components.schemas.FindingResponse.properties.resolution").exists())
+            .andExpect(jsonPath("$.components.schemas.FindingResponse.properties.resolution.enum[0]").value("OPEN"))
+            .andExpect(jsonPath("$.components.schemas.FindingResponse.properties.resolution.enum[1]").value("IGNORED"))
+            .andExpect(jsonPath("$.components.schemas.FindingResponse.properties.resolution.enum[2]").value("APPLIED"))
+            .andExpect(jsonPath("$.components.schemas.FindingResponse.properties.appliedSuggestion").exists())
             .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.type").value("http"))
             .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
             .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.bearerFormat").value("JWT"))

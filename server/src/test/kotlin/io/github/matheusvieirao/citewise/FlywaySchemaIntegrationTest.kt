@@ -22,7 +22,7 @@ class FlywaySchemaIntegrationTest {
             String::class.java,
         )
 
-        assertEquals(listOf("1", "2", "3", "4"), versions)
+        assertEquals(listOf("1", "2", "3", "4", "5"), versions)
         assertEquals(24L, jdbcTemplate.queryForObject("SELECT count(*) FROM nhr_clauses", Long::class.java))
         assertEquals(5L, jdbcTemplate.queryForObject("SELECT count(*) FROM nhr_clauses WHERE status = 'REPEALED'", Long::class.java))
         assertEquals(6L, jdbcTemplate.queryForObject("SELECT count(*) FROM analysis_profiles", Long::class.java))
@@ -34,6 +34,17 @@ class FlywaySchemaIntegrationTest {
                     "SELECT count(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ?",
                     Long::class.java,
                     table,
+                ),
+            )
+        }
+        for (column in listOf("resolution", "resolved_at", "resolved_by", "applied_suggestion")) {
+            assertEquals(
+                1L,
+                jdbcTemplate.queryForObject(
+                    "SELECT count(*) FROM information_schema.columns " +
+                        "WHERE table_schema = current_schema() AND table_name = 'document_findings' AND column_name = ?",
+                    Long::class.java,
+                    column,
                 ),
             )
         }

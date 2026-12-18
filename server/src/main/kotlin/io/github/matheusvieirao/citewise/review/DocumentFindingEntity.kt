@@ -1,6 +1,7 @@
 package io.github.matheusvieirao.citewise.review
 
 import io.github.matheusvieirao.citewise.contract.FindingSeverity
+import io.github.matheusvieirao.citewise.contract.FindingResolution
 import jakarta.persistence.Column
 import jakarta.persistence.Convert
 import jakarta.persistence.Entity
@@ -10,6 +11,9 @@ import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
+import java.time.Instant
 import java.util.UUID
 
 @Entity
@@ -38,4 +42,14 @@ class DocumentFindingEntity(
     @Convert(converter = StringListJsonConverter::class)
     @Column(name = "suggestions_json", nullable = false, length = 2000)
     var suggestions: List<String> = emptyList(),
+    @Enumerated(EnumType.STRING)
+    @Column(name = "resolution", nullable = false, length = 16)
+    var resolution: FindingResolution = FindingResolution.OPEN,
+    @Column(name = "resolved_at")
+    var resolvedAt: Instant? = null,
+    @Column(name = "resolved_by", length = 255)
+    var resolvedBy: String? = null,
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    @Column(name = "applied_suggestion")
+    var appliedSuggestion: String? = null,
 )

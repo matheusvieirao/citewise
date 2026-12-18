@@ -2,8 +2,11 @@ package io.github.matheusvieirao.citewise.web
 
 import io.github.matheusvieirao.citewise.contract.DocumentReviewResponse
 import io.github.matheusvieirao.citewise.contract.DocumentSubmissionRequest
+import io.github.matheusvieirao.citewise.contract.ApplySuggestionRequest
+import io.github.matheusvieirao.citewise.contract.FindingResponse
 import io.github.matheusvieirao.citewise.contract.PageResponse
 import io.github.matheusvieirao.citewise.openapi.OpenApiExamples
+import io.github.matheusvieirao.citewise.review.DocumentFindingResolutionService
 import io.github.matheusvieirao.citewise.review.DocumentReviewService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.media.Content
@@ -18,6 +21,8 @@ import jakarta.validation.constraints.Min
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -37,6 +42,7 @@ import java.util.UUID
 @Validated
 class DocumentController(
     private val reviews: DocumentReviewService,
+    private val resolutions: DocumentFindingResolutionService,
 ) {
 
     @PostMapping(consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
@@ -66,6 +72,7 @@ class DocumentController(
                                   "completedAt": "2026-03-14T10:15:30.087Z",
                                   "findings": [
                                     {
+                                      "id": 42,
                                       "code": "CITATION_INCOMPLETE",
                                       "severity": "WARNING",
                                       "start": 277,
@@ -76,7 +83,8 @@ class DocumentController(
                                         "NHR Art. 12, §3, item II",
                                         "NHR Art. 20, §3, item II",
                                         "NHR Art. 25, §3, item II"
-                                      ]
+                                      ],
+                                      "resolution": "OPEN"
                                     }
                                   ],
                                   "severityCounts": {"error": 0, "warning": 1, "info": 0}
@@ -181,4 +189,47 @@ class DocumentController(
         ApiResponse(responseCode = "404", description = "No review exists with this identifier."),
     )
     fun get(@PathVariable id: UUID): DocumentReviewResponse = reviews.findById(id)
+
+    @PostMapping("/{documentId}/findings/{findingId}/ignore", produces = [MediaType.APPLICATION_JSON_VALUE])
+    @Operation(
+        summary = "Record a finding as ignored",
+        description = "Stores the analyst subject and timestamp that ignored this finding. Repeated ignore is idempotent; " +
+            "an already applied finding cannot be ignored.",
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Finding is ignored, including an idempotent repeat."),
+        ApiResponse(responseCode = "404", description = "The document or finding does not exist."),
+        ApiResponse(responseCode = "409", description = "The finding was already applied."),
+    )
+    fun ignoreFinding(
+        @PathVariable documentId: UUID,
+        @PathVariable findingId: Long,
+        @AuthenticationPrincipal jwt: Jwt,
+    ): FindingResponse = resolutions.ignore(documentId, findingId, subjectOf(jwt))
+
+    @PostMapping(
+        "/{documentId}/findings/{findingId}/apply",
+        consumes = [MediaType.APPLICATION_JSON_VALUE],
+        produces = [MediaType.APPLICATION_JSON_VALUE],
+    )
+    @Operation(
+        summary = "Record a finding as resolved by one of its suggestions",
+        description = "Stores the selected suggestion text, analyst subject, and timestamp for the finding. " +
+            "Applying the same suggestion again is idempotent; a conflicting decision is 409.",
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Finding is marked applied with the chosen suggestion."),
+        ApiResponse(responseCode = "400", description = "suggestionIndex is negative or outside this finding's suggestions."),
+        ApiResponse(responseCode = "404", description = "The document or finding does not exist."),
+        ApiResponse(responseCode = "409", description = "The finding is ignored or already applied with another suggestion."),
+    )
+    fun applySuggestion(
+        @PathVariable documentId: UUID,
+        @PathVariable findingId: Long,
+        @Valid @RequestBody request: ApplySuggestionRequest,
+        @AuthenticationPrincipal jwt: Jwt,
+    ): FindingResponse = resolutions.applySuggestion(documentId, findingId, request.suggestionIndex, subjectOf(jwt))
+
+    private fun subjectOf(jwt: Jwt): String =
+        requireNotNull(jwt.subject) { "The authenticated JWT must have a subject." }
 }

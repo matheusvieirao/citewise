@@ -50,9 +50,9 @@ class DocumentReviewService(
             analysisProfileId = requireNotNull(profile.id) { "Analysis profile must be loaded from the database" },
         )
         documentReviews.save(review)
-        documentFindings.saveAll(findingRows)
-        notifications.enqueueFor(review, findingRows)
-        return documentReviewResponse(review, findingRows)
+        val savedFindings = documentFindings.saveAll(findingRows)
+        notifications.enqueueFor(review, savedFindings)
+        return documentReviewResponse(review, savedFindings)
     }
 
     @Transactional(readOnly = true)
