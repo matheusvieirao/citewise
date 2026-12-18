@@ -1,0 +1,259 @@
+openapi: 3.1.0
+info:
+  title: Citewise API
+  description: "Deterministic document review for the fictional Northwind Residences.\
+    \ All documents, people, and tax identifiers in examples are fictional."
+  version: v1
+servers:
+- url: /
+  description: Current host
+tags:
+- name: Documents
+  description: Submit documents for deterministic review.
+paths:
+  /api/v1/documents:
+    post:
+      tags:
+      - Documents
+      summary: Submit a document for review
+      description: Validates the request envelope for the synchronous WEB channel.
+        The Stage 1 skeleton does not analyse documents yet; it returns 501 until
+        the rules and parser are added.
+      operationId: submit
+      requestBody:
+        description: A fictional document plus optional request metadata.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentSubmissionRequest"
+            examples:
+              resident-notice:
+                summary: Fictional Northwind Residences notice
+                description: resident-notice
+                value:
+                  documentType: RESIDENT_NOTICE
+                  text: |-
+                    HEADER
+                    Property: Northwind Residences - Maple Court
+                    Resident: [RESIDENT NAME]
+                    Notice date: 2026-03-14
+                    Reporting period: 2026-03-01 to 2026-03-31
+
+                    BODY
+                    This notice concerns the fictional apartment at Maple Court. The resident should contact the management office about the fictional inspection.
+
+                    SIGNATURES
+                    Northwind Residences - Maple Court
+                    2026-03-14
+                  metadata:
+                    propertyName: Northwind Residences - Maple Court
+                    reportingPeriod:
+                      start: 2026-03-01
+                      end: 2026-03-31
+        required: true
+      responses:
+        "201":
+          description: Review completed. This response body is the planned contract;
+            analysis arrives in Stage 2.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentReviewResponse"
+              examples:
+                completed-review:
+                  summary: Illustrative completed review with one finding
+                  description: completed-review
+                  value:
+                    id: 8fc72b56-57cf-4a5d-a8c2-1fa863f0f9a8
+                    documentType: RESIDENT_NOTICE
+                    status: COMPLETED
+                    submittedAt: 2026-03-14T10:15:30Z
+                    completedAt: 2026-03-14T10:15:30.087Z
+                    findings:
+                    - code: CITATION_INCOMPLETE
+                      severity: WARNING
+                      start: 239
+                      end: 253
+                      excerpt: "... paragraph 3, item II"
+                      message: The citation is missing its article.
+                      suggestions:
+                      - "NHR Art. 12, paragraph 3, item II"
+                    severityCounts:
+                      error: 0
+                      warning: 1
+                      info: 0
+        "400":
+          description: Validation failed or the request body is malformed.
+          content:
+            application/problem+json:
+              examples:
+                validation-failed:
+                  description: validation-failed
+                  value:
+                    type: urn:citewise:problem:validation-failed
+                    title: Request validation failed
+                    status: 400
+                    detail: One or more request fields are invalid.
+                    instance: /api/v1/documents
+                    code: VALIDATION_FAILED
+                    errors:
+                    - field: text
+                      message: text must not be blank
+        "413":
+          description: The request body exceeds the configured size limit.
+          content:
+            application/problem+json:
+              examples:
+                request-too-large:
+                  description: request-too-large
+                  value:
+                    type: urn:citewise:problem:request-too-large
+                    title: Request body too large
+                    status: 413
+                    detail: The request body exceeds the configured size limit.
+                    instance: /api/v1/documents
+                    code: REQUEST_TOO_LARGE
+        "415":
+          description: The request Content-Type is not application/json.
+          content:
+            application/problem+json: {}
+        "501":
+          description: Document analysis is not available yet in the Stage 1 skeleton.
+          content:
+            application/problem+json: {}
+components:
+  schemas:
+    DocumentMetadata:
+      type: object
+      properties:
+        propertyName:
+          type:
+          - string
+          - "null"
+          maxLength: 200
+          minLength: 0
+        reportingPeriod:
+          oneOf:
+          - $ref: "#/components/schemas/ReportingPeriod"
+          - type: "null"
+    DocumentSubmissionRequest:
+      type: object
+      properties:
+        documentType:
+          type: string
+          enum:
+          - LEASE_AMENDMENT
+          - EXPENSE_REPORT
+          - RESIDENT_NOTICE
+        text:
+          type: string
+          maxLength: 200000
+          minLength: 0
+        metadata:
+          oneOf:
+          - $ref: "#/components/schemas/DocumentMetadata"
+          - type: "null"
+      required:
+      - documentType
+      - text
+    ReportingPeriod:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+      required:
+      - end
+      - start
+    DocumentReviewResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        documentType:
+          type: string
+          enum:
+          - LEASE_AMENDMENT
+          - EXPENSE_REPORT
+          - RESIDENT_NOTICE
+        status:
+          type: string
+          enum:
+          - RECEIVED
+          - PROCESSING
+          - COMPLETED
+          - FAILED
+        submittedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/FindingResponse"
+        severityCounts:
+          $ref: "#/components/schemas/SeverityCounts"
+      required:
+      - documentType
+      - findings
+      - id
+      - severityCounts
+      - status
+      - submittedAt
+    FindingResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        severity:
+          type: string
+          enum:
+          - ERROR
+          - WARNING
+          - INFO
+        start:
+          type: integer
+          format: int32
+        end:
+          type: integer
+          format: int32
+        excerpt:
+          type: string
+        message:
+          type: string
+        suggestions:
+          type: array
+          items:
+            type: string
+      required:
+      - code
+      - end
+      - excerpt
+      - message
+      - severity
+      - start
+      - suggestions
+    SeverityCounts:
+      type: object
+      properties:
+        error:
+          type: integer
+          format: int32
+        warning:
+          type: integer
+          format: int32
+        info:
+          type: integer
+          format: int32
+      required:
+      - error
+      - info
+      - warning
