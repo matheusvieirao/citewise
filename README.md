@@ -694,7 +694,7 @@ the local database; it does not delete them.
 The build uses the versions pinned in
 [gradle/libs.versions.toml](gradle/libs.versions.toml):
 
-- Java 25 (Temurin 25.0.5.1 LTS), Kotlin 2.4.21, Spring Boot 4.2.1, Gradle
+- Java 25 (Temurin 25.0.5.1 LTS), Kotlin 2.5.0, Spring Boot 4.2.1, Gradle
   9.9.4;
 - springdoc-openapi 3.3.0, JUnit Jupiter 6.1.3 (managed by the Spring Boot
   BOM), ArchUnit 1.5.1, MockK 1.14.13, JaCoCo 0.8.16;
