@@ -9,12 +9,12 @@ them against a fictional internal rulebook, the Northwind House Rules (NHR),
 and returns traceable findings with severity, character offsets, masked excerpts,
 and suggestions.
 
-> **Project status: Stage 6 of 9 complete — notifications.** This is a public
-> portfolio project built in reviewable stages. Both review channels now feed a
-> rule-subscription digest outbox: recipient groups subscribe to rule codes with
-> independent `trigger` and `visible` flags, and one digest per document per
-> triggered group is delivered through Mailpit's fake SMTP server. See
-> [Roadmap](#roadmap).
+> **Project status: Stage 7 of 9 complete — delivery.** All seven backend
+> stages are implemented: a Spring Boot modular monolith in a non-root container,
+> a four-service Docker Compose stack, a CI-built commit-SHA image, and a
+> manual approval-gated workflow that re-tags the same image digest for staging
+> and production. No real deployment exists. Phase 2 (Stages 8–9) awaits the
+> owner's approval. See [Roadmap](#roadmap).
 
 All names, documents, identifiers, and examples are fictional. Nothing here is
 connected to a real employer, client, law, or personal data.
@@ -124,6 +124,20 @@ connected to a real employer, client, law, or personal data.
   the request-completion event. Raw document text, tax ids, and person names do
   not enter logs or persisted columns; a regression test submits all three
   while capturing logs and scanning every table.
+- **Reproducible local stack.** The multi-stage [Dockerfile](Dockerfile) builds
+  with JDK 25 and runs a bootable jar on JRE 25 as a non-root user
+  (UID/GID `10001`) with a Docker `HEALTHCHECK` against `/actuator/health`.
+  `docker compose up -d --build --wait` starts **app, PostgreSQL, Keycloak, and
+  Mailpit** with health-gated dependencies.
+- **Image delivery by digest.** `ci.yml` builds the container only after tests
+  and the contract check pass, tags it
+  `ghcr.io/matheusvieirao/citewise:sha-<commit>`, and publishes its digest in
+  the run summary. The manual `promote.yml` workflow runs behind GitHub
+  Environments with required reviewers and only re-tags that same digest as
+  `:staging` or `:production`; it never rebuilds and never deploys. Dependabot
+  covers Gradle, Actions, Docker, and the Phase 2 npm/pip directories. See
+  [Delivery and promotion](#delivery-and-promotion) and
+  [ADR 0007](docs/adr/0007-promotion-by-image-digest.md).
 - **Fail-fast startup.** Required datasource and security configuration is
   validated before the application starts. Missing or malformed security URLs
   name the offending property and exit instead of booting a half-configured API.
@@ -142,23 +156,81 @@ connected to a real employer, client, law, or personal data.
   build/test/coverage and an `oasdiff` compatibility check against the base
   branch.
 
+## Architecture
+
+Citewise is one Spring Boot modular monolith with a contracts-only module and
+PostgreSQL. The same deterministic parser and rule engine serve the synchronous
+`WEB` path and the `BATCH` worker; profiles, catalog, jobs, subscriptions, and
+the notification outbox all live in the same database. There is no message
+broker: `document_jobs` and `notification_outbox` are durable queues claimed
+with `FOR UPDATE SKIP LOCKED`. Keycloak supplies RS256 JWTs and Mailpit is the
+local fake SMTP server. See the [ADRs](docs/adr/) for the decisions behind the
+boundaries.
+
+```mermaid
+flowchart LR
+    user["ANALYST / ADMIN"] -->|"bearer JWT"| api["Citewise app :8080"]
+    batch["citewise-batch"] -->|"scope documents:submit"| api
+    api -->|"issuer + JWKS"| kc["Keycloak :8081"]
+    api -->|"state + outboxes"| db[("PostgreSQL :5432")]
+    api -->|"SMTP :1025"| mp["Mailpit :8025"]
+
+    subgraph app["Spring Boot modular monolith"]
+        direction TB
+        web["WEB review (sync)"]
+        intake["BATCH intake + Idempotency-Key"]
+        admin["Admin APIs: profiles, catalog, dead letters, subscriptions"]
+        rules["Parser + deterministic rule engine"]
+        worker["Job worker: SKIP LOCKED, retries"]
+        evaluator["Subscription evaluator"]
+        dispatcher["Notification outbox dispatcher"]
+        web --> rules
+        intake --> worker
+        worker --> rules
+        rules --> evaluator
+        evaluator --> dispatcher
+    end
+
+    api --> web
+    api --> intake
+    api --> admin
+```
+
 ## Try it locally
 
-Requirements: **JDK 25 and Docker** (for PostgreSQL, Keycloak, and Mailpit). The
-Gradle wrapper downloads Gradle itself. Start the local dependencies from the
+### Run the complete stack with Docker Compose
+
+Requirements: **Docker with Compose v2** (Docker Desktop works). From the
 repository root:
 
 ```bash
-docker compose up -d
+docker compose up -d --build --wait
 ```
 
-Wait until `docker compose ps` shows `postgres`, `keycloak`, and `mailpit` as
-healthy; Mailpit's web UI is <http://localhost:8025>. Keycloak imports
-[the fictional local realm](keycloak/citewise-realm.json) on startup. Then, in
-bash, export the local settings from
-[.env.example](.env.example) and start the application:
+This builds the app image and starts **app** (<http://localhost:8080>),
+**PostgreSQL**, **Keycloak** (<http://localhost:8081>), and **Mailpit**
+(<http://localhost:8025>). `--wait` returns after the Compose health checks;
+`docker compose ps` should show all four services as healthy. Keycloak imports
+[the fictional local realm](keycloak/citewise-realm.json) at startup. Stop with
+`docker compose down` (the named Postgres volume is kept) or
+`docker compose down -v` to delete local data too. Use
+`docker compose logs -f app` to follow the ECS JSON logs.
+
+The Compose defaults are fictional local-only values, including the source
+encryption key; see [.env.example](.env.example). You can override them with
+shell environment variables or a root `.env`, which is ignored by git. The app
+container reaches Keycloak over the Compose network at `http://keycloak:8080`
+while validating the `http://localhost:8081` issuer carried by your tokens, so
+no hostname override is needed.
+
+### Or run the app from source
+
+This path needs **JDK 25** plus Docker for the dependencies. Start just the
+three dependency services, then, in bash, export the local settings from
+[.env.example](.env.example) and run Gradle:
 
 ```bash
+docker compose up -d postgres keycloak mailpit
 export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/citewise
 export SPRING_DATASOURCE_USERNAME=citewise
 export SPRING_DATASOURCE_PASSWORD=citewise_local_only
@@ -173,7 +245,7 @@ export SPRING_MAIL_PORT=1025
 On Windows PowerShell, use:
 
 ```powershell
-docker compose up -d
+docker compose up -d postgres keycloak mailpit
 $env:SPRING_DATASOURCE_URL = "jdbc:postgresql://localhost:5432/citewise"
 $env:SPRING_DATASOURCE_USERNAME = "citewise"
 $env:SPRING_DATASOURCE_PASSWORD = "citewise_local_only"
@@ -526,6 +598,53 @@ Remove-Item Env:CITEWISE_UPDATE_RULE_MATRIX
 
 The normal build fails if the committed matrix is stale.
 
+## Delivery and promotion
+
+- **Image.** [Dockerfile](Dockerfile) uses `eclipse-temurin:25-jdk` to build and
+  `eclipse-temurin:25-jre` to run, installs only `curl` for the health probe,
+  runs as UID/GID `10001`, and copies only the bootable jar. The Docker
+  `HEALTHCHECK` calls `/actuator/health`. [.dockerignore](.dockerignore) keeps
+  git, local build output, and `.env` out of the context.
+- **Compose.** [docker-compose.yml](docker-compose.yml) has `app`, `postgres`,
+  `keycloak`, and `mailpit`. `app` waits for the other three to be healthy.
+  Configuration comes from environment variables at runtime; the same image
+  works in every environment.
+- **CI image.** After `Build and test` and `OpenAPI compatibility` succeed, the
+  `Container image` job builds with Buildx and, on a push to `main`, pushes
+  `ghcr.io/matheusvieirao/citewise:sha-<full-commit>`. Pull requests build the
+  same image without pushing. The job summary prints the immutable `sha256:...`
+  digest. Workflow permissions are limited to `contents: read` and
+  `packages: write`.
+- **Promotion.** [promote.yml](.github/workflows/promote.yml) is manual
+  (`workflow_dispatch`). Pick `environment=staging` or `production`, supply a
+  full `sha256:` digest from a successful CI run, and wait for the required
+  reviewer approval in that GitHub Environment. The job then runs only
+  `docker buildx imagetools create` to point
+  `ghcr.io/matheusvieirao/citewise:<environment>` at the supplied digest, and
+  reads the tag back to prove it has the **same digest**. It has no checkout, no
+  image build, no environment-specific Dockerfile, no cloud credentials, and no
+  deployment step. Repository environments `staging` and `production` are each
+  configured with required reviewer `matheusvieirao`; see
+  [ADR 0007](docs/adr/0007-promotion-by-image-digest.md).
+- **Dependabot.** [.github/dependabot.yml](.github/dependabot.yml) covers Gradle
+  (`/`), GitHub Actions (`/.github/workflows`), Docker (`/`), and the planned
+  Phase 2 npm (`/web`) and pip (`/tools/corpus`) manifests. Those last two
+  directories do not exist yet; Dependabot starts updating them when Phase 2
+  adds their manifests.
+
+To run a one-off promotion after reviewing the CI image digest:
+
+```bash
+gh workflow run promote.yml --repo matheusvieirao/citewise \
+  -f environment=staging -f digest=sha256:<digest>
+```
+
+The workflow never deploys to a running environment. `:staging` and
+`:production` are mutable registry pointers; the digest is the immutable
+identity and rollback is another approval-gated promotion of an older digest.
+There is no cloud infrastructure, staging server, or production deployment in
+this project.
+
 ## Project layout
 
 ```text
@@ -533,6 +652,9 @@ api-contract/       DTOs only; no Spring or persistence dependencies
 server/             the single deployable Spring Boot application
   src/main/kotlin/  application code
   src/test/kotlin/  tests
+Dockerfile           multi-stage JDK 25 build -> JRE 25 non-root runtime + healthcheck
+.dockerignore        excludes git, local build output, IDE files, and .env
+docker-compose.yml   app, PostgreSQL, Keycloak, and Mailpit for local use
 docs/openapi.yaml   committed, generated OpenAPI 3.1 contract
 docs/openapi-err-ignore.md reviewed per-operation exceptions for the Stage 4 auth switch and Stage 5 probe removal
 docs/rule-matrix.md committed, generated profile/rule matrix
@@ -542,7 +664,8 @@ keycloak/           local realm export: two fictional users, user CLI client, ma
 server/src/main/resources/db/migration/  Flyway migrations and reference-data seed
 server/src/main/kotlin/.../{admin,batch,catalog,config,error,http,notifications,openapi,review,rules,security,web}/  application code
 gradle/             version catalog and wrapper
-.github/workflows/  CI
+.github/workflows/  ci.yml (build, contract, SHA-tagged image) and promote.yml (digest retag)
+.github/dependabot.yml  Gradle, Actions, Docker, planned npm/pip manifests
 ```
 
 Architecture decisions: [ADR 0001](docs/adr/0001-modular-monolith-with-contract-module.md)
@@ -556,7 +679,9 @@ separation and the deny-by-default matrix),
 [ADR 0005](docs/adr/0005-short-lived-encrypted-source.md) (short-lived AES-GCM
 source retention for BATCH), plus
 [ADR 0006](docs/adr/0006-rule-subscriptions-and-digest-outbox.md) (rule
-subscriptions, trigger/visible semantics, and the e-mail outbox).
+subscriptions, trigger/visible semantics, and the e-mail outbox), and
+[ADR 0007](docs/adr/0007-promotion-by-image-digest.md) (build once by commit
+SHA and promote the same image digest through approval-gated environments).
 
 ## Configuration
 
@@ -577,9 +702,13 @@ Copy `.env.example` only if your tooling needs a local environment file. Never
 commit `.env`; it is ignored. Flyway and JPA validate the schema; Hibernate does
 not create or alter tables. The `KEYCLOAK_*` and `KC_HOSTNAME` variables in
 that file are read by Compose and by the realm import placeholders; they are
-not application settings. `docker-compose.yml` starts PostgreSQL, Keycloak, and
-Mailpit only — the app is still started with Gradle until the Stage 7 image and
-Compose service exist. Mailpit's UI is exposed only for local inspection.
+not application settings. `docker-compose.yml` starts four services: PostgreSQL,
+Keycloak, Mailpit, and the `app` service built from the local Dockerfile. The app
+container receives `SPRING_DATASOURCE_*`, the Keycloak issuer (public localhost
+issuer) and internal JWK URL, the source key, and Mailpit SMTP settings through
+its Compose environment; no secrets are baked into the image. Mailpit's UI is
+exposed only for local inspection. For a source run, `SPRING_MAIL_HOST` defaults
+to `localhost`; Compose sets it to `mailpit`.
 
 `docs/openapi-err-ignore.md` records the reviewed contract exceptions: the
 Stage 4 change (ten existing business operations stop allowing anonymous
@@ -599,7 +728,34 @@ notification dispatcher has `citewise.notifications` tunables:
 background schedulers. Test configuration sets it to false so integration tests
 drive the worker, reconciler, and dispatcher deterministically.
 
-## Known limitations (Stage 6)
+## Trade-offs
+
+- **One modular monolith and PostgreSQL queues, not a broker.** Deployment and
+  local reproduction stay small, and document/job/outbox state commits in one
+  database transaction. The cost is that processing holds a row lock during
+  local CPU work and that there is no broker fan-out; claim/lease splitting is
+  the path if analysis becomes slow or calls external I/O.
+- **Short-lived encrypted source instead of source-less async.** Durable BATCH
+  can survive a restart and be reconciled because the text waits encrypted for a
+  bounded TTL. The cost is a static key (no KMS/rotation), a hard expiry, and
+  backups/WAL that may retain old ciphertext after logical deletion.
+- **At-least-once notifications.** The outbox retries and gives up after a
+  bounded number of attempts, with errors recorded. SMTP cannot be exactly-once
+  with a local transaction; a crash after SMTP accepted a digest can resend it.
+  Failed e-mail rows need operator handling.
+- **Snapshot semantics for digests.** A digest is built once from visible flags
+  at review completion; later subscription or group edits apply to future
+  reviews only. That makes a queued message auditable but not dynamically
+  editable.
+- **Build once, promote by digest.** Environment-specific builds are impossible
+  by design; runtime configuration differs only through environment variables.
+  Promotion depends on an approved GHCR retag and does not include a real
+  deployment or signing/attestation/SBOM gate.
+- **Development identity and fake mail.** Keycloak with H2, HTTP, a password
+  grant for curl, and Mailpit are intentionally local-only conveniences, not
+  production security or deliverability.
+
+## Known limitations (Stage 7)
 
 - Notification delivery is **at least once**. The dispatcher sends inside a
   row-locked transaction and marks the row `SENT` on success; a crash after SMTP
@@ -643,14 +799,37 @@ drive the worker, reconciler, and dispatcher deterministically.
 - An NHR clause's identity (article/paragraph/item) is immutable after creation;
   admins change its status and replacement. Clauses are not deleted. There is
   no optimistic locking on admin edits yet.
-- A full application container and web UI do not exist yet. The Compose file
-  starts PostgreSQL, Keycloak, and Mailpit; the app container and remaining
-  delivery pieces arrive in Stage 7. There is no deployment.
+- Delivery stops at the registry: there is no hosted staging/production
+  environment, cloud deployment, TLS reverse proxy, or runtime that pulls a
+  promoted tag. The promote workflow proves digest propagation only. Compose
+  builds the local image and does not automatically pull promoted tags. There
+  is no image signing, SBOM/vulnerability gate, or provenance attestation.
+  Dependabot npm/pip entries wait for the Phase 2 directories to exist.
 - The amount-in-words parser intentionally accepts a documented English subset.
   Unrecognized prose is ignored rather than reported as a mismatch.
 - No production traffic, benchmarks, users, or quality metrics are claimed.
   Per-rule precision and recall will come only from the Stage 9 corpus
   evaluator. Python and Node.js are not needed at this stage.
+
+## What I would do next
+
+1. **Stage 8 — Web UI:** React + TypeScript + Vite, OIDC Authorization Code +
+   PKCE through Keycloak, paste/highlight by offsets, grouping similar findings,
+   ignore/apply with recording, and paginated history with Vitest/Testing
+   Library. This is the next product step after Stage 7 approval.
+2. **Stage 9 — Corpus evaluator:** Python synthetic corpus with ground truth,
+   per-rule precision/recall, pytest, ruff, and a CI job. Only those measured
+   numbers would be quoted, with the command.
+3. **Production hardening before a real deployment:** managed secret store/KMS
+   and key rotation, TLS and a reverse proxy, real SMTP with bounce handling,
+   image signing/SBOM/scanning, rate limiting, audit/log retention, database
+   backup and restore drills, and admin retry/pruning for failed notifications.
+4. **Operate the queues:** archive/prune idempotency claims, outbox rows, and
+   reconciliation history; expose read-only job/reconciliation status; add
+   tracing and alerts around old pending jobs and failed deliveries.
+5. **Grow only when measured:** run the Stage 9 corpus before changing rule
+   breadth, thresholds, or any claims in this README. Keep the optional broker
+   swap or Spring Boot migration branch out of scope unless requested.
 
 ## Roadmap
 
@@ -669,7 +848,7 @@ Each stage ends with a green build and a review stop.
   dead letters, reconciliation, idempotency, and encrypted text retention.
 - [x] **Stage 6 — Notifications:** subscriptions, trigger/visible matrix, digest
   outbox, Mailpit.
-- [ ] **Stage 7 — Delivery:** Docker, Compose, digest promotion, Dependabot,
+- [x] **Stage 7 — Delivery:** Docker, Compose, digest promotion, Dependabot,
   full README and ADRs.
 - [ ] **Stage 8 — Web:** React + TypeScript (Vite), OIDC + PKCE, offset
   highlighting, grouping, ignore/apply actions, paginated history, Vitest.
