@@ -23,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration::class, BatchProbeController::class)
+@Import(TestcontainersConfiguration::class)
 @Transactional
 class SecurityAccessIntegrationTest {
 
@@ -118,19 +118,37 @@ class SecurityAccessIntegrationTest {
     }
 
     @Test
-    fun `a scope-only machine token is accepted by the reserved batch prefix`() {
-        mockMvc.perform(post("/api/v1/batch/probe").with(batchJwt()))
+    fun `a scope-only machine token is accepted by the real batch endpoint`() {
+        mockMvc.perform(
+            post("/api/v1/batch/documents")
+                .with(batchJwt())
+                .header("Idempotency-Key", "stage4-security-smoke")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(cleanRequestJson()),
+        )
             .andExpect(status().isAccepted)
-            .andExpect(jsonPath("$.status").value("batch-probe"))
+            .andExpect(jsonPath("$.status").value("RECEIVED"))
     }
 
     @Test
     fun `ANALYST and ADMIN roles do not grant the machine batch endpoint`() {
-        mockMvc.perform(post("/api/v1/batch/probe").with(analystJwt()))
+        mockMvc.perform(
+            post("/api/v1/batch/documents")
+                .with(analystJwt())
+                .header("Idempotency-Key", "stage4-security-analyst")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(cleanRequestJson()),
+        )
             .andExpect(status().isForbidden)
             .andExpect(jsonPath("$.code").value("ACCESS_DENIED"))
 
-        mockMvc.perform(post("/api/v1/batch/probe").with(adminJwt()))
+        mockMvc.perform(
+            post("/api/v1/batch/documents")
+                .with(adminJwt())
+                .header("Idempotency-Key", "stage4-security-admin")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(cleanRequestJson()),
+        )
             .andExpect(status().isForbidden)
             .andExpect(jsonPath("$.code").value("ACCESS_DENIED"))
     }

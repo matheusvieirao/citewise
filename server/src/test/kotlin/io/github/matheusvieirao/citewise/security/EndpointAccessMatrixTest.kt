@@ -28,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration::class, BatchProbeController::class)
+@Import(TestcontainersConfiguration::class)
 class EndpointAccessMatrixTest {
 
     @Autowired
@@ -131,7 +131,8 @@ class EndpointAccessMatrixTest {
         assertTrue(endpoints.any { it.method == RequestMethod.POST && it.path == "/api/v1/documents" })
         assertTrue(endpoints.any { it.method == RequestMethod.GET && it.path == "/api/v1/documents/1" })
         assertTrue(endpoints.any { it.method == RequestMethod.PUT && it.path == "/api/v1/admin/analysis-profiles/1" })
-        assertTrue(endpoints.any { it.method == RequestMethod.POST && it.path == "/api/v1/batch/probe" })
+        assertTrue(endpoints.any { it.method == RequestMethod.POST && it.path == "/api/v1/batch/documents" })
+        assertTrue(endpoints.any { it.method == RequestMethod.GET && it.path == "/api/v1/batch/documents/1" })
         assertTrue(endpoints.any { it.path == "/v3/api-docs" })
         assertTrue(endpoints.any { it.path == "/actuator/health" })
         assertTrue(endpoints.any { it.path == "/actuator" })

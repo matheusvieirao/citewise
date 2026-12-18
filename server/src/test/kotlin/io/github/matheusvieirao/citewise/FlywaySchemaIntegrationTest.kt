@@ -16,13 +16,13 @@ class FlywaySchemaIntegrationTest {
     private lateinit var jdbcTemplate: JdbcTemplate
 
     @Test
-    fun `Flyway applied both migrations and seeded the reference data`() {
+    fun `Flyway applied all migrations and seeded the reference data`() {
         val versions = jdbcTemplate.queryForList(
             "SELECT version FROM flyway_schema_history WHERE success = true ORDER BY installed_rank",
             String::class.java,
         )
 
-        assertEquals(listOf("1", "2"), versions)
+        assertEquals(listOf("1", "2", "3"), versions)
         assertEquals(24L, jdbcTemplate.queryForObject("SELECT count(*) FROM nhr_clauses", Long::class.java))
         assertEquals(5L, jdbcTemplate.queryForObject("SELECT count(*) FROM nhr_clauses WHERE status = 'REPEALED'", Long::class.java))
         assertEquals(6L, jdbcTemplate.queryForObject("SELECT count(*) FROM analysis_profiles", Long::class.java))
@@ -37,6 +37,10 @@ class FlywaySchemaIntegrationTest {
         )
 
         assertTrue("idx_document_reviews_history" in indexes)
+        assertTrue("idx_document_reviews_source_expiry" in indexes)
+        assertTrue("idx_document_reviews_batch_reconciliation" in indexes)
+        assertTrue("idx_document_jobs_due" in indexes)
+        assertTrue("idx_dead_letters_history" in indexes)
         assertTrue("idx_nhr_clauses_replaced_by" in indexes)
         assertTrue("uq_document_findings_order" in indexes)
     }

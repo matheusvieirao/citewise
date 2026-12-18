@@ -13,6 +13,7 @@ import org.springframework.web.HttpMediaTypeNotSupportedException
 import org.springframework.web.ErrorResponseException
 import org.springframework.web.HttpRequestMethodNotSupportedException
 import org.springframework.web.bind.MethodArgumentNotValidException
+import org.springframework.web.bind.MissingRequestHeaderException
 import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.ServletRequestBindingException
 import org.springframework.web.bind.annotation.ExceptionHandler
@@ -172,6 +173,10 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
 
             is MissingServletRequestParameterException -> listOf(
                 FieldViolation(field = exception.parameterName, message = "Required request parameter is missing."),
+            )
+
+            is MissingRequestHeaderException -> listOf(
+                FieldViolation(field = exception.headerName, message = "Required request header is missing."),
             )
 
             is TypeMismatchException -> listOf(

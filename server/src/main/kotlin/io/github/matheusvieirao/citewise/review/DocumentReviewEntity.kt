@@ -9,6 +9,8 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -42,4 +44,9 @@ class DocumentReviewEntity(
     var completedAt: Instant? = null,
     @Column(name = "analysis_profile_id", nullable = false)
     var analysisProfileId: Long = 0,
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    @Column(name = "source_ciphertext")
+    var sourceCiphertext: String? = null,
+    @Column(name = "source_expires_at")
+    var sourceExpiresAt: Instant? = null,
 )

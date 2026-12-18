@@ -10,7 +10,9 @@ fun analystJwt(): RequestPostProcessor =
 fun adminJwt(): RequestPostProcessor =
     jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
 
-fun batchJwt(): RequestPostProcessor =
-    jwt().authorities(SimpleGrantedAuthority("SCOPE_documents:submit"))
+fun batchJwt(clientId: String = "citewise-batch"): RequestPostProcessor =
+    jwt()
+        .jwt { jwtBuilder -> jwtBuilder.claim("azp", clientId) }
+        .authorities(SimpleGrantedAuthority("SCOPE_documents:submit"))
 
 fun authenticatedWithoutAuthorities(): RequestPostProcessor = jwt()

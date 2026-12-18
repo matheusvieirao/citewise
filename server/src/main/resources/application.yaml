@@ -28,6 +28,19 @@ citewise:
   security:
     issuer-uri: ${CITEWISE_SECURITY_ISSUER_URI:}
     jwk-set-uri: ${CITEWISE_SECURITY_JWK_SET_URI:}
+  source-protection:
+    encryption-key: ${CITEWISE_SOURCE_ENCRYPTION_KEY:}
+  batch:
+    max-attempts: 5
+    initial-backoff: 2s
+    max-backoff: 1m
+    source-ttl: 30m
+    worker-interval-ms: 2000
+    reconciliation-interval-ms: 300000
+    reconciliation-window: 60s
+    reconciliation-batch-size: 100
+    worker-max-jobs-per-tick: 100
+    scheduling-enabled: true
 
 logging:
   structured:
