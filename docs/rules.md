@@ -1,11 +1,12 @@
 # Citewise rules and document format
 
-This document describes the deterministic Stage 2 behavior. All examples use
+This document describes the deterministic review behavior and database-backed
+reference data as of Stage 3. All examples use
 the fictional Northwind Residences and its fictional internal rulebook, the
 Northwind House Rules (NHR). No real law, institution, or person is involved.
 
 The generated [rule matrix](rule-matrix.md) shows which rules are enabled for
-each seed profile and which default severity applies.
+each database profile and which default severity applies.
 
 ## Document format
 
@@ -141,12 +142,19 @@ mismatch produces its own finding whose span is the relevant `HEADER` value.
 Which rules run is data. An `AnalysisProfile` maps one
 `(documentType, channel)` pair to enabled rule codes, each with an optional
 severity override. A disabled rule produces no findings. An override replaces
-that rule's default severity for every finding it returns. Stage 2 loads six
-seed profiles from `server/src/main/resources/profiles/analysis-profiles.json`;
+that rule's default severity for every finding it returns. Stage 3 stores both
+the profiles and the NHR catalog in PostgreSQL. Flyway `V2` seeds six profiles;
 all six enable every rule with default severities. The generated matrix and a
-test make stale or invalid seed data visible. Stage 3 moves profiles and the
-NHR catalog into PostgreSQL and adds admin management; the rule API and the
-generated matrix remain the same idea.
+test make stale or invalid data visible.
+
+`GET /api/v1/admin/analysis-profiles` lists the profiles and
+`PUT /api/v1/admin/analysis-profiles/{id}` replaces the enabled-rule set,
+including optional severity overrides. The next review immediately uses the
+updated rows. The NHR catalog is managed through `/api/v1/admin/nhr-clauses`:
+admins can add a clause and change its status or replacement. A clause's
+article/paragraph/item identity is immutable, and clauses are not deleted. A
+replacement must exist and be `ACTIVE`. Admin endpoints are not authenticated
+until Stage 4.
 
 ## Excerpts and privacy
 
@@ -155,12 +163,16 @@ whitespace, masks CPF/CNPJ-looking values (including invalid check-digit
 values), masks values of person-name fields (`Tenant`, `Recipient`, `Resident`,
 `Submitted By`, `Prepared By`) when they occur inside a span, and truncates to
 120 characters. Rules never receive the raw text to put into messages except
-through the parsed spans they inspect. No document is persisted in Stage 2.
+through the parsed spans they inspect. Stage 3 persists the source SHA-256,
+request metadata, review status, timestamps, and masked findings, but never the
+full source text. Re-analysing a document requires submitting its text again.
 
-## Not in Stage 2
+## Current boundaries (Stage 3)
 
-The endpoint is synchronous `WEB` only. There is no database, persistence,
-authentication, authorization, batch worker, idempotency, notification,
-container, or real deployment yet. An analysis response receives a fresh ID
-and timestamps but is not retrievable later. Those capabilities belong to the
-following stages in the [README](../README.md#roadmap).
+The review endpoints are synchronous `WEB` only. PostgreSQL persistence now
+backs review metadata, findings, suggested clauses, profiles, and the NHR
+catalog. There is still no authentication, authorization, batch worker,
+idempotency, notification, application container, or real deployment. Admin
+endpoints are open until Stage 4. The short-lived encrypted source column
+needed by durable asynchronous processing arrives in Stage 5. Those capabilities
+belong to the following stages in the [README](../README.md#roadmap).
