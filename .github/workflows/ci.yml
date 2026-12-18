@@ -124,11 +124,43 @@ jobs:
       - name: Build web
         run: npm run build
 
+  corpus:
+    name: Corpus tool
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tools/corpus
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tools/corpus/requirements.txt
+
+      - name: Install corpus dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Lint Python
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Check generated corpus
+        run: python -m citewise_corpus generate --check
+
+      - name: Run corpus tests
+        run: python -m pytest
+
   image:
     name: Container image
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    needs: [build, contract, web]
+    needs: [build, contract, web, corpus]
     permissions:
       contents: read
       packages: write

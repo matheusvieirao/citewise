@@ -18,8 +18,7 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
 
-  # Phase 2 placeholder manifests exist so these ecosystems run cleanly now.
-  # They hold no dependencies until Stages 8 and 9 add the applications.
+  # The web and corpus manifests are real dependency files.
   - package-ecosystem: npm
     directory: /web
     schedule:
