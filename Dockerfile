@@ -1,17 +1,17 @@
 # syntax=docker/dockerfile:1
 
-FROM eclipse-temurin:25-jdk AS build
+FROM gradle:9.9.4-jdk25 AS build
 
 WORKDIR /workspace
 
-COPY gradlew gradlew
-COPY gradle.properties settings.gradle.kts build.gradle.kts ./
-COPY gradle ./gradle
-COPY api-contract ./api-contract
-COPY server ./server
+COPY --chown=gradle:gradle gradle.properties settings.gradle.kts build.gradle.kts ./
+COPY --chown=gradle:gradle gradle ./gradle
+COPY --chown=gradle:gradle api-contract ./api-contract
+COPY --chown=gradle:gradle server ./server
 
-RUN chmod +x gradlew \
-    && ./gradlew :server:bootJar --no-daemon --console=plain
+RUN chown gradle:gradle /workspace
+USER gradle
+RUN gradle :server:bootJar --no-daemon --console=plain
 
 FROM eclipse-temurin:25-jre AS runtime
 

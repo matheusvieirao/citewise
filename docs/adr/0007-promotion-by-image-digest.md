@@ -16,8 +16,9 @@ the delivery path.
 
 ### Build once in CI
 
-`Dockerfile` is a two-stage build: `eclipse-temurin:25-jdk` compiles the
-bootable jar with the Gradle wrapper, and `eclipse-temurin:25-jre` is the
+`Dockerfile` is a two-stage build: `gradle:9.9.4-jdk25` supplies Gradle 9.9.4
+and JDK 25 to compile the bootable jar without downloading the wrapper
+distribution from the network, and `eclipse-temurin:25-jre` is the
 runtime. The runtime installs only `curl` for the healthcheck, creates a
 dedicated non-root `citewise` user (UID/GID `10001`), copies just
 `server-0.1.0.jar`, exposes `8080`, and declares a `HEALTHCHECK` against

@@ -125,7 +125,7 @@ connected to a real employer, client, law, or personal data.
   not enter logs or persisted columns; a regression test submits all three
   while capturing logs and scanning every table.
 - **Reproducible local stack.** The multi-stage [Dockerfile](Dockerfile) builds
-  with JDK 25 and runs a bootable jar on JRE 25 as a non-root user
+  with the Gradle 9.9.4 + JDK 25 image and runs a bootable jar on JRE 25 as a non-root user
   (UID/GID `10001`) with a Docker `HEALTHCHECK` against `/actuator/health`.
   `docker compose up -d --build --wait` starts **app, PostgreSQL, Keycloak, and
   Mailpit** with health-gated dependencies.
@@ -600,8 +600,9 @@ The normal build fails if the committed matrix is stale.
 
 ## Delivery and promotion
 
-- **Image.** [Dockerfile](Dockerfile) uses `eclipse-temurin:25-jdk` to build and
-  `eclipse-temurin:25-jre` to run, installs only `curl` for the health probe,
+- **Image.** [Dockerfile](Dockerfile) builds with `gradle:9.9.4-jdk25` (bundled
+  Gradle 9.9.4, no wrapper distribution download during the image build) and
+  runs on `eclipse-temurin:25-jre`; it installs only `curl` for the health probe,
   runs as UID/GID `10001`, and copies only the bootable jar. The Docker
   `HEALTHCHECK` calls `/actuator/health`. [.dockerignore](.dockerignore) keeps
   git, local build output, and `.env` out of the context.
