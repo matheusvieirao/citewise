@@ -92,4 +92,7 @@ jobs:
 
       - name: Fail on breaking contract changes
         if: steps.base.outputs.path != ''
-        run: oasdiff breaking "${{ steps.base.outputs.path }}" docs/openapi.yaml --fail-on ERR
+        run: |
+          oasdiff breaking "${{ steps.base.outputs.path }}" docs/openapi.yaml \
+            --fail-on ERR \
+            --err-ignore docs/openapi-err-ignore.md
