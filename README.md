@@ -54,7 +54,8 @@ On Windows PowerShell, use `.\gradlew.bat :server:bootRun`. While it is running:
 curl http://localhost:8080/actuator/health
 ```
 
-OpenAPI UI: <http://localhost:8080/swagger-ui.html>  
+OpenAPI UI: <http://localhost:8080/swagger-ui.html>
+
 OpenAPI JSON: <http://localhost:8080/v3/api-docs>
 
 The Stage 1 placeholder accepts this fictional payload and returns a `501`
