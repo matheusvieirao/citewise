@@ -39,8 +39,9 @@ data class RulebookClause(
 )
 
 /**
- * Read-only catalog port consumed by rules. Stage 2 uses an in-memory
- * implementation; Stage 3 supplies the same port from PostgreSQL.
+ * Read-only catalog port consumed by rules. DatabaseRuleCatalog builds a
+ * fresh in-memory snapshot from PostgreSQL before rules run, so rules perform
+ * no I/O themselves.
  */
 interface RuleCatalog {
     fun allClauses(): List<RulebookClause>

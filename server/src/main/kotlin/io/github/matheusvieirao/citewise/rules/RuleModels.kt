@@ -45,8 +45,8 @@ data class EnabledRule(
 
 /**
  * A profile selects which rules run for a (document type, channel) pair and
- * may override each selected rule's default severity. Stage 2 loads the seed
- * profiles from a classpath resource; Stage 3 moves them to PostgreSQL.
+ * may override each selected rule's default severity. Profiles and their
+ * selected rules live in PostgreSQL.
  */
 data class AnalysisProfile(
     val id: Long? = null,
