@@ -5,6 +5,9 @@ out/
 .idea/
 *.iml
 *.log
+node_modules/
+web/dist/
+web/coverage/
 
 .env
 .env.*

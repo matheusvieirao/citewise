@@ -97,11 +97,38 @@ jobs:
             --fail-on ERR \
             --err-ignore docs/openapi-err-ignore.md
 
+  web:
+    name: Web tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Run web tests
+        run: npm test
+
+      - name: Build web
+        run: npm run build
+
   image:
     name: Container image
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    needs: [build, contract]
+    needs: [build, contract, web]
     permissions:
       contents: read
       packages: write
