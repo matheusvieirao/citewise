@@ -69,14 +69,20 @@ jobs:
       - name: Resolve base specification
         id: base
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PULL_REQUEST_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            base_sha="${{ github.event.pull_request.base.sha }}"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base_sha="$PULL_REQUEST_BASE_SHA"
           else
-            base_sha="$(git rev-parse --verify HEAD^ 2>/dev/null || true)"
+            base_sha="$PUSH_BEFORE_SHA"
           fi
-          if [ -n "$base_sha" ] && git cat-file -e "$base_sha:docs/openapi.yaml" 2>/dev/null; then
+          if [ -n "$base_sha" ] &&
+            [ "$base_sha" != "0000000000000000000000000000000000000000" ] &&
+            git cat-file -e "$base_sha:docs/openapi.yaml" 2>/dev/null; then
             git show "$base_sha:docs/openapi.yaml" > "$RUNNER_TEMP/openapi-base.yaml"
             echo "path=$RUNNER_TEMP/openapi-base.yaml" >> "$GITHUB_OUTPUT"
             echo "Comparing against $base_sha"
