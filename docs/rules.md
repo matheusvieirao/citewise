@@ -1,7 +1,7 @@
 # Citewise rules and document format
 
 This document describes the deterministic review behavior and database-backed
-reference data as of Stage 3. All examples use
+reference data as of Stage 4. All examples use
 the fictional Northwind Residences and its fictional internal rulebook, the
 Northwind House Rules (NHR). No real law, institution, or person is involved.
 
@@ -153,8 +153,26 @@ including optional severity overrides. The next review immediately uses the
 updated rows. The NHR catalog is managed through `/api/v1/admin/nhr-clauses`:
 admins can add a clause and change its status or replacement. A clause's
 article/paragraph/item identity is immutable, and clauses are not deleted. A
-replacement must exist and be `ACTIVE`. Admin endpoints are not authenticated
-until Stage 4.
+replacement must exist and be `ACTIVE`. These admin endpoints require the
+`ADMIN` realm role; submitting and reading documents requires `ANALYST` or
+`ADMIN`.
+
+## HTTP security and logs
+
+The API is an OAuth2 Resource Server validating RS256 JWTs from the local
+Keycloak realm (issuer and JWK set from required environment configuration).
+Realm roles become `ROLE_` authorities; OAuth2 scopes become `SCOPE_`
+authorities, and neither family is inferred from the other. The
+`/api/v1/batch/**` prefix is reserved for scope `documents:submit`; its actual
+endpoints arrive in Stage 5. Every path outside health, OpenAPI documentation,
+and the explicit policies above is denied. Unauthenticated callers get RFC 9457
+`401 UNAUTHENTICATED` with a Bearer challenge; wrong-role/scope callers get
+`403 ACCESS_DENIED`.
+
+Console logs are ECS JSON lines. A validated or generated `X-Correlation-ID`
+is echoed on the response and carried in the `correlationId` field of the
+request log event. A regression test submits a tax id and a person name and
+checks that neither appears in captured logs nor in any database column.
 
 ## Excerpts and privacy
 
@@ -163,16 +181,17 @@ whitespace, masks CPF/CNPJ-looking values (including invalid check-digit
 values), masks values of person-name fields (`Tenant`, `Recipient`, `Resident`,
 `Submitted By`, `Prepared By`) when they occur inside a span, and truncates to
 120 characters. Rules never receive the raw text to put into messages except
-through the parsed spans they inspect. Stage 3 persists the source SHA-256,
+through the parsed spans they inspect. The application persists the source SHA-256,
 request metadata, review status, timestamps, and masked findings, but never the
 full source text. Re-analysing a document requires submitting its text again.
 
-## Current boundaries (Stage 3)
+## Current boundaries (Stage 4)
 
-The review endpoints are synchronous `WEB` only. PostgreSQL persistence now
-backs review metadata, findings, suggested clauses, profiles, and the NHR
-catalog. There is still no authentication, authorization, batch worker,
-idempotency, notification, application container, or real deployment. Admin
-endpoints are open until Stage 4. The short-lived encrypted source column
-needed by durable asynchronous processing arrives in Stage 5. Those capabilities
-belong to the following stages in the [README](../README.md#roadmap).
+The review endpoints are synchronous `WEB` only. PostgreSQL persistence backs
+review metadata, findings, suggested clauses, profiles, and the NHR catalog;
+the API requires bearer authentication and enforces the ADMIN/ANALYST roles and
+the machine scope described above. There is still no batch worker, idempotency,
+notification, application container, or real deployment. The short-lived
+encrypted source column needed by durable asynchronous processing arrives in
+Stage 5. Those capabilities belong to the following stages in the
+[README](../README.md#roadmap).
