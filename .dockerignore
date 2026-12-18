@@ -1,0 +1,9 @@
+.git
+.github
+.gradle
+.kotlin
+.idea
+.vscode
+.env
+**/build
+*.iml

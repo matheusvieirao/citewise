@@ -1,4 +1,31 @@
 services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: citewise:local
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-citewise}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-citewise}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-citewise_local_only}
+      # Tokens are issued to the browser/curl client with the public localhost issuer.
+      CITEWISE_SECURITY_ISSUER_URI: ${CITEWISE_SECURITY_ISSUER_URI:-http://localhost:8081/realms/citewise}
+      # Inside the Compose network the app fetches the JWK set from the service name.
+      CITEWISE_SECURITY_JWK_SET_URI: http://keycloak:8080/realms/citewise/protocol/openid-connect/certs
+      CITEWISE_SOURCE_ENCRYPTION_KEY: ${CITEWISE_SOURCE_ENCRYPTION_KEY:-Y2l0ZXdpc2UtbG9jYWwtZGVtby1rZXktMzJieXRlcyE=}
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: 1025
+      CITEWISE_NOTIFICATIONS_FROM_ADDRESS: ${CITEWISE_NOTIFICATIONS_FROM_ADDRESS:-no-reply@citewise.example.invalid}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+
   postgres:
     image: postgres:16.16-alpine
     environment:
