@@ -9,6 +9,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
+import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration::class)
 @Transactional
+@WithMockUser(roles = ["ANALYST"])
 class ApiErrorHandlingTest {
 
     @Autowired
@@ -116,9 +118,9 @@ class ApiErrorHandlingTest {
     }
 
     @Test
-    fun `unknown route returns a problem instead of a white label page`() {
+    fun `unmapped route is denied by the deny-by-default policy with a problem`() {
         mockMvc.perform(get("/api/v1/does-not-exist"))
-            .andExpectProblem(ProblemKind.RESOURCE_NOT_FOUND, instance = "/api/v1/does-not-exist")
+            .andExpectProblem(ProblemKind.ACCESS_DENIED, instance = "/api/v1/does-not-exist")
     }
 
     private fun validRequest(): String =

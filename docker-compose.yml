@@ -15,5 +15,30 @@ services:
     volumes:
       - citewise-postgres-data:/var/lib/postgresql/data
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.3
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME:-local-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD:-local-admin-only}
+      KC_HOSTNAME: ${KC_HOSTNAME:-http://localhost:8081}
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      # Placeholders in the realm export are resolved from these local-only values.
+      KEYCLOAK_ANALYST_PASSWORD: ${KEYCLOAK_ANALYST_PASSWORD:-analyst_local_only}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin_local_only}
+      KEYCLOAK_BATCH_CLIENT_SECRET: ${KEYCLOAK_BATCH_CLIENT_SECRET:-citewise-batch-local-only}
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./keycloak/citewise-realm.json:/opt/keycloak/data/import/citewise-realm.json:ro
+    healthcheck:
+      # The image has no curl; bash can still probe the management port it exposes on 9000.
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/9000'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
 volumes:
   citewise-postgres-data:

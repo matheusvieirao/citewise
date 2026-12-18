@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/v1/admin/analysis-profiles")
-@Tag(name = "Admin — analysis profiles", description = "Inspect and update rule selection. Authorization arrives in Stage 4.")
+@Tag(name = "Admin — analysis profiles", description = "Inspect and update rule selection. Requires the ADMIN realm role.")
 class AdminAnalysisProfileController(
     private val profiles: AdminAnalysisProfileService,
 ) {

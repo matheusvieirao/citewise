@@ -7,14 +7,16 @@ info:
 servers:
 - url: /
   description: Current host
+security:
+- bearerAuth: []
 tags:
 - name: Admin — analysis profiles
-  description: Inspect and update rule selection. Authorization arrives in Stage 4.
+  description: Inspect and update rule selection. Requires the ADMIN realm role.
 - name: Admin — NHR catalog
-  description: Manage the fictional rulebook catalog. Authorization arrives in Stage
-    4.
+  description: Manage the fictional rulebook catalog. Requires the ADMIN realm role.
 - name: Documents
-  description: Submit documents for deterministic review.
+  description: Submit and read documents for deterministic review. Requires the ANALYST
+    or ADMIN realm role.
 paths:
   /api/v1/admin/nhr-clauses/{id}:
     get:
@@ -248,6 +250,20 @@ paths:
           description: The request Content-Type is not application/json.
           content:
             application/problem+json: {}
+  /api/v1/batch/probe:
+    post:
+      tags:
+      - batch-probe-controller
+      operationId: probe
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
   /api/v1/admin/nhr-clauses:
     get:
       tags:
@@ -651,3 +667,11 @@ components:
       - size
       - totalElements
       - totalPages
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: RS256 JWT issued by the local Keycloak realm. People use the ANALYST
+        or ADMIN realm role; the BATCH machine client uses the documents:submit scope
+        on /api/v1/batch/**.
+      scheme: bearer
+      bearerFormat: JWT

@@ -153,6 +153,8 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
             ProblemKind.VALIDATION_FAILED -> "One or more request fields are invalid."
             ProblemKind.MALFORMED_REQUEST -> "The request body is missing, malformed, or contains a value of the wrong type."
             ProblemKind.BAD_REQUEST -> "The request could not be processed."
+            ProblemKind.UNAUTHENTICATED -> "Authentication is required to access this resource."
+            ProblemKind.ACCESS_DENIED -> "The authenticated principal does not have the required authority."
             ProblemKind.RESOURCE_NOT_FOUND -> "No resource exists at this path."
             ProblemKind.METHOD_NOT_ALLOWED -> "The HTTP method is not supported for this endpoint."
             ProblemKind.NOT_ACCEPTABLE -> "The requested response media type is not available."

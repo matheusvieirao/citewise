@@ -30,7 +30,10 @@ import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/documents")
-@Tag(name = "Documents", description = "Submit documents for deterministic review.")
+@Tag(
+    name = "Documents",
+    description = "Submit and read documents for deterministic review. Requires the ANALYST or ADMIN realm role.",
+)
 @Validated
 class DocumentController(
     private val reviews: DocumentReviewService,

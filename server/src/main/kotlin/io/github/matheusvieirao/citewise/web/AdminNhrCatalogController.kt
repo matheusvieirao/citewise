@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/v1/admin/nhr-clauses")
-@Tag(name = "Admin — NHR catalog", description = "Manage the fictional rulebook catalog. Authorization arrives in Stage 4.")
+@Tag(name = "Admin — NHR catalog", description = "Manage the fictional rulebook catalog. Requires the ADMIN realm role.")
 class AdminNhrCatalogController(
     private val catalog: AdminNhrCatalogService,
 ) {

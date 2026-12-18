@@ -27,6 +27,18 @@ enum class ProblemKind(
         title = "Bad request",
         status = HttpStatus.BAD_REQUEST,
     ),
+    UNAUTHENTICATED(
+        code = "UNAUTHENTICATED",
+        type = URI.create("urn:citewise:problem:unauthenticated"),
+        title = "Authentication required",
+        status = HttpStatus.UNAUTHORIZED,
+    ),
+    ACCESS_DENIED(
+        code = "ACCESS_DENIED",
+        type = URI.create("urn:citewise:problem:access-denied"),
+        title = "Access denied",
+        status = HttpStatus.FORBIDDEN,
+    ),
     RESOURCE_NOT_FOUND(
         code = "RESOURCE_NOT_FOUND",
         type = URI.create("urn:citewise:problem:resource-not-found"),

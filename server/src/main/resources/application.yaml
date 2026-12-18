@@ -25,6 +25,9 @@ server:
 citewise:
   http:
     max-request-bytes: 262144
+  security:
+    issuer-uri: ${CITEWISE_SECURITY_ISSUER_URI:}
+    jwk-set-uri: ${CITEWISE_SECURITY_JWK_SET_URI:}
 
 springdoc:
   api-docs:
